@@ -261,10 +261,10 @@
     const moveKeys = { fwd: false, back: false, left: false, right: false, up: false, down: false };
 
     const PAIR_DIALOGUES = [
-      ['카-루! (리나, 저 숲 쪽에서 좋은 열매 냄새가 나!)', '하-온~ (응 아란, 해 지기 전에 같이 가보자!)'],
-      ['우-리! (바람이 시원하게 부네. 오늘은 춥지 않아.)', '아-루~ (저 먼 산 너머에는 또 어떤 땅이 있을까?)'],
-      ['타-아! (나무 그늘 아래서 잠깐 숨 좀 돌릴까?)', '하-온! (좋아, 모닥불 꺼지지 않게 나뭇가지도 모으자.)'],
-      ['카-루~ (오늘 물가 쪽에 물고기가 보이던데.)', '우-리! (나뭇가지로 창을 다듬으면 잡을 수 있을지도 몰라!)']
+      ['카-루! (저기... 짐승!)', '하-온! (배고파... 잡자!)'],
+      ['우-리... (바람... 차갑다.)', '아-루~ (불... 불 옆!)'],
+      ['타-아! (나무 열매... 단맛!)', '하-온~ (먹자... 더!)'],
+      ['카-루~ (물속... 움직이는 것!)', '우-리! (돌... 창으로!)']
     ];
 
     // 3D 시선 오프셋 (마우스/터치 드래그로 둘러보기)
@@ -1307,8 +1307,8 @@
 
           if (predator) {
             a.mood = '😨 경계';
-            a.intent = '야생 맹수를 피해 안전한 곳으로 이동';
-            a.thought = '저 앞 풀숲에 위험한 짐승이 있어! 조심해서 거리를 둬야 해.';
+            a.intent = '위험한 짐승을 피해 물러나는 중';
+            a.thought = '큰 이빨... 무섭다. 피한다.';
             const awayAng = Math.atan2(a.x - predator.mesh.position.x, a.z - predator.mesh.position.z);
             a.vx = Math.sin(awayAng) * 0.065;
             a.vz = Math.cos(awayAng) * 0.065;
@@ -1317,23 +1317,23 @@
             const prey = wildlife.find(w => (w.kind === 'deer' || w.kind === 'rabbit' || w.kind === 'sheep') && Math.hypot(w.mesh.position.x - a.x, w.mesh.position.z - a.z) < 55);
             if (prey) {
               a.huntTarget = prey;
-              a.mood = '🔥 사냥 의욕';
-              a.intent = `${prey.kind === 'deer' ? '사슴' : (prey.kind === 'rabbit' ? '토끼' : '산양')}을(를) 쫓아 사냥하는 중`;
-              a.thought = '배가 고프다... 저 사냥감을 놓치지 말아야지!';
+              a.mood = '🔥 사냥 본능';
+              a.intent = `${prey.kind === 'deer' ? '사슴' : (prey.kind === 'rabbit' ? '토끼' : '산양')} 추적 중`;
+              a.thought = '배고프다... 움직이는 고기. 쫓는다.';
               a.stateTimer = 180;
             } else {
               a.mood = '😋 배고픔';
-              a.intent = '들판과 숲에서 열매·버섯을 찾아 채집 중';
-              a.thought = '어디 먹을 만한 열매나 물고기가 없을까?';
+              a.intent = '먹을 열매·풀뿌리 찾는 중';
+              a.thought = '배고프다... 먹을 것. 열매 어디.';
               const ang = a.angle + (Math.random() - 0.5) * 1.8;
               a.vx = Math.sin(ang) * 0.045;
               a.vz = Math.cos(ang) * 0.045;
               a.stateTimer = 150;
             }
           } else if (isNightNow) {
-            a.mood = '😴 피곤·추위';
-            a.intent = '밤 추위를 피해 동료 곁·불빛 근처로 모이는 중';
-            a.thought = partner && pDist > 6 ? `${partner.name}랑 떨어지면 위험해. 가까이 가야지.` : '밤공기가 차갑네. 숨 고르며 쉬자.';
+            a.mood = '😴 추위·졸림';
+            a.intent = '어둠과 추위를 피해 곁으로 모이는 중';
+            a.thought = partner && pDist > 6 ? `어둡다. 추워. ${partner.name} 옆으로.` : '춥다... 불 옆에서 잔다.';
             if (partner && pDist > 6) {
               const pAng = Math.atan2(partner.x - a.x, partner.z - a.z);
               a.vx = Math.sin(pAng) * 0.04;
@@ -1343,18 +1343,18 @@
             }
             a.stateTimer = 180;
           } else if (partner && pDist > 26 && Math.random() < 0.45) {
-            a.mood = '💛 유대·애정';
-            a.intent = `${partner.name}이(가) 잘 있는지 찾아가는 중`;
-            a.thought = `${partner.name} 잘 있나? 같이 가자고 말 걸어봐야겠다.`;
+            a.mood = '💛 무리 본능';
+            a.intent = `${partner.name} 냄새·소리를 따라가는 중`;
+            a.thought = `${partner.name} 어디... 혼자 무섭다. 같이.`;
             const pAng = Math.atan2(partner.x - a.x, partner.z - a.z);
             a.vx = Math.sin(pAng) * 0.045;
             a.vz = Math.cos(pAng) * 0.045;
             a.stateTimer = 160;
           } else {
             a.isResting = Math.random() < 0.25;
-            a.mood = a.isResting ? '🌿 여유' : '😊 평온';
-            a.intent = a.isResting ? '바람을 맞으며 풍경 감상 중' : '가고 싶은 곳을 향해 자유롭게 걷는 중';
-            a.thought = a.isResting ? '이 땅은 바람도 햇살도 참 좋네.' : '저 너머에는 어떤 산과 바다가 있을까?';
+            a.mood = a.isResting ? '🌿 휴식' : '😊 평온';
+            a.intent = a.isResting ? '바위·나무 아래서 숨 고르는 중' : '발길 닿는 대로 주변 배회 중';
+            a.thought = a.isResting ? '배부르다. 따뜻하다. 쉰다.' : '저 앞... 무엇? 냄새... 따라간다.';
             a.stateTimer = 140 + Math.floor(Math.random() * 240);
             if (!a.isResting) {
               const ang = a.angle + (Math.random() - 0.5) * 1.6;
@@ -1382,8 +1382,8 @@
             a.huntCount = (a.huntCount || 0) + 1;
             a.mood = '🍖 사냥 성공!';
             a.intent = `사냥 성공 (${a.huntCount}회) · 고기 확보`;
-            a.thought = '잡았다! 이걸로 당분간 배곯지 않겠어.';
-            a.shout = a.sex === 'M' ? '카-루! (사냥 성공했어!)' : '하-온! (먹이를 구했어!)';
+            a.thought = '잡았다! 고기. 배부르다.';
+            a.shout = a.sex === 'M' ? '카-루! (잡았다! 고기!)' : '하-온! (먹이!)';
             a.shoutTimer = 180;
             a.huntTarget.cx += (Math.random() - 0.5) * 80;
             a.huntTarget.cz += (Math.random() - 0.5) * 80;
@@ -1396,7 +1396,7 @@
         if (!a.huntTarget && a.hunger > 55 && Math.random() < 0.004) {
           a.hunger = Math.max(15, a.hunger - 30);
           a.mood = '🍓 채집 완료';
-          a.thought = '달콤한 야생 열매로 허기를 채웠어.';
+          a.thought = '열매. 달다. 배고픔 덜하다.';
         }
 
         // 사람끼리 몸 통과 금지 + 가까이 있으면 서로 말 걸며 소통!
