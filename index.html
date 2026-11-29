@@ -90,6 +90,20 @@
       pointer-events: none;
       z-index: 10;
     }
+    .dpad-hud {
+      position: absolute; bottom: 60px; left: 16px; z-index: 12;
+      display: none; grid-template-columns: repeat(3, 42px); gap: 5px;
+      background: rgba(15, 23, 42, 0.65); padding: 8px; border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.14); backdrop-filter: blur(6px);
+      user-select: none;
+    }
+    .dpad-btn {
+      width: 42px; height: 42px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(30, 41, 59, 0.85); color: #f8fafc; font-size: 1rem;
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+      touch-action: none;
+    }
+    .dpad-btn:active { background: #2563eb; }
     .subtitle-hud {
       position: absolute;
       bottom: 14px;
@@ -194,6 +208,14 @@
         👁️ 1인칭 시점 · 화면을 드래그하면 사방을 둘러볼 수 있어요!
       </div>
       <div class="subtitle-hud" id="subtitleHud">💭 불러오는 중...</div>
+      <div class="dpad-hud" id="dpadHud">
+        <button class="dpad-btn" data-dir="up" title="위로/공중">🔼</button>
+        <button class="dpad-btn" data-dir="fwd" title="앞으로 (W)">▲</button>
+        <button class="dpad-btn" data-dir="down" title="아래로/지상">🔽</button>
+        <button class="dpad-btn" data-dir="left" title="왼쪽 (A)">◀</button>
+        <button class="dpad-btn" data-dir="back" title="뒤로 (S)">▼</button>
+        <button class="dpad-btn" data-dir="right" title="오른쪽 (D)">▶</button>
+      </div>
       <div class="person-card" id="personCard"></div>
     </div>
 
@@ -202,6 +224,7 @@
         <button class="btn active" id="toggleAnim">⏸ 세상 일시정지</button>
         <button class="btn active" id="povBtn">👁️ 1인칭 시점</button>
         <button class="btn" id="followBtn">🎥 위에서 따라가기</button>
+        <button class="btn" id="freeBtn">🧭 자유 탐험</button>
         <button class="btn" id="skyBtn">🦅 하늘에서 보기</button>
       </div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
@@ -230,10 +253,12 @@
     let world = null;
     let agents = [];
     let animRunning = true;
-    let camMode = 'pov'; // 'pov', 'follow', 'sky'
+    let camMode = 'pov'; // 'pov', 'follow', 'free', 'sky'
     let selectedAgent = null;
     let tick = 0;
     let lastChatTick = -999;
+    const freeCam = { x: 0, z: 0, flyOffset: 0, initialized: false };
+    const moveKeys = { fwd: false, back: false, left: false, right: false, up: false, down: false };
 
     const PAIR_DIALOGUES = [
       ['카-루! (리나, 저 숲 쪽에서 좋은 열매 냄새가 나!)', '하-온~ (응 아란, 해 지기 전에 같이 가보자!)'],
@@ -1276,6 +1301,30 @@
           selectedAgent.z - Math.cos(yaw) * dist
         );
         camera.lookAt(selectedAgent.x, ay + 1.4, selectedAgent.z);
+      } else if (camMode === 'free') {
+        if (!freeCam.initialized) {
+          freeCam.x = selectedAgent.x;
+          freeCam.z = selectedAgent.z + 12;
+          freeCam.flyOffset = 1.7;
+          freeCam.initialized = true;
+        }
+        const yaw = lookYawOffset;
+        const speed = 0.65;
+        if (moveKeys.fwd) { freeCam.x += Math.sin(yaw) * speed; freeCam.z += Math.cos(yaw) * speed; }
+        if (moveKeys.back) { freeCam.x -= Math.sin(yaw) * speed; freeCam.z -= Math.cos(yaw) * speed; }
+        if (moveKeys.left) { freeCam.x += Math.cos(yaw) * speed; freeCam.z -= Math.sin(yaw) * speed; }
+        if (moveKeys.right) { freeCam.x -= Math.cos(yaw) * speed; freeCam.z += Math.sin(yaw) * speed; }
+        if (moveKeys.up) freeCam.flyOffset = Math.min(180, freeCam.flyOffset + 0.6);
+        if (moveKeys.down) freeCam.flyOffset = Math.max(1.7, freeCam.flyOffset - 0.6);
+
+        const groundY = Math.max(0.2, getHeightAtWorld(freeCam.x, freeCam.z));
+        const camY = groundY + freeCam.flyOffset;
+        camera.position.set(freeCam.x, camY, freeCam.z);
+        camera.lookAt(
+          freeCam.x + Math.sin(yaw) * 18,
+          camY + Math.sin(lookPitch) * 18,
+          freeCam.z + Math.cos(yaw) * 18
+        );
       } else {
         const [or, oc] = world.meta.origin;
         const ow = gridToWorld(oc, or);
@@ -1295,7 +1344,9 @@
           ? `👁️ #${selectedAgent.id} ${selectedAgent.name}의 1인칭 시선 · 드래그로 360° 둘러보기`
           : (camMode === 'follow'
             ? `🎥 #${selectedAgent.id} ${selectedAgent.name} 3인칭 추적 · 드래그로 회전`
-            : `🦅 지구 상공 관찰 · 드래그로 산맥·바다 둘러보기`);
+            : (camMode === 'free'
+              ? `🧭 자유 탐험 · 방향 패드/WASD로 이동 · 드래그로 시선 회전 (인류는 자유 생존 중)`
+              : `🦅 지구 상공 관찰 · 드래그로 산맥·바다 둘러보기`));
     }
 
     function animate() {
@@ -1490,9 +1541,15 @@
         const found = agents.find(a => a.id === agentId);
         if (found) selectedAgent = found;
       }
+      if (mode === 'free' && selectedAgent && !freeCam.initialized) {
+        freeCam.x = selectedAgent.x;
+        freeCam.z = selectedAgent.z + 10;
+        freeCam.flyOffset = 1.7;
+        freeCam.initialized = true;
+      }
       camMode = mode;
-      lookYawOffset = 0;
-      lookPitch = mode === 'pov' ? 0.04 : 0.1;
+      if (mode !== 'free') lookYawOffset = 0;
+      lookPitch = mode === 'pov' || mode === 'free' ? 0.04 : 0.1;
       updateButtons();
       if (selectedAgent) showPersonCard(selectedAgent);
     };
@@ -1500,7 +1557,9 @@
     function updateButtons() {
       document.getElementById('povBtn').classList.toggle('active', camMode === 'pov');
       document.getElementById('followBtn').classList.toggle('active', camMode === 'follow');
+      document.getElementById('freeBtn').classList.toggle('active', camMode === 'free');
       document.getElementById('skyBtn').classList.toggle('active', camMode === 'sky');
+      document.getElementById('dpadHud').style.display = camMode === 'free' ? 'grid' : 'none';
     }
 
     function showPersonCard(p) {
@@ -1548,7 +1607,25 @@
     });
     document.getElementById('povBtn').addEventListener('click', () => setCamMode('pov'));
     document.getElementById('followBtn').addEventListener('click', () => setCamMode('follow'));
+    document.getElementById('freeBtn').addEventListener('click', () => setCamMode('free'));
     document.getElementById('skyBtn').addEventListener('click', () => setCamMode('sky'));
+
+    // 키보드 및 모바일 D-Pad 자유 탐험 이동
+    const keyMap = { KeyW: 'fwd', ArrowUp: 'fwd', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'up', ShiftLeft: 'down' };
+    window.addEventListener('keydown', (e) => {
+      if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+      if (keyMap[e.code]) moveKeys[keyMap[e.code]] = true;
+    });
+    window.addEventListener('keyup', (e) => {
+      if (keyMap[e.code]) moveKeys[keyMap[e.code]] = false;
+    });
+    document.querySelectorAll('.dpad-btn').forEach(btn => {
+      const dir = btn.dataset.dir;
+      btn.addEventListener('pointerdown', (e) => { e.preventDefault(); moveKeys[dir] = true; });
+      btn.addEventListener('pointerup', () => { moveKeys[dir] = false; });
+      btn.addEventListener('pointerleave', () => { moveKeys[dir] = false; });
+      btn.addEventListener('pointercancel', () => { moveKeys[dir] = false; });
+    });
 
     init();
   </script>
