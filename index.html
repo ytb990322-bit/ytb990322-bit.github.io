@@ -177,55 +177,77 @@
 
     const trees = [], rocks = [], berries = [], fires = [], rainDrops = [], flashes = [];
     const animals = [];
-    const agents = [];
+    let agents = [];
+
+    const CONTINENTS = [
+      { name: '북아메리카', x: 220, y: 245, rx: 125, ry: 95, rot: -0.2, color: '#4d7c0f', sand: '#d6c38d' },
+      { name: '남아메리카', x: 300, y: 505, rx: 72, ry: 125, rot: 0.15, color: '#15803d', sand: '#d6c38d' },
+      { name: '유럽', x: 590, y: 205, rx: 85, ry: 55, rot: -0.1, color: '#65a30d', sand: '#d6c38d' },
+      { name: '아프리카', x: 605, y: 415, rx: 95, ry: 135, rot: 0.05, color: '#ca8a04', sand: '#eab308' },
+      { name: '중동·중앙아시아', x: 745, y: 270, rx: 105, ry: 68, rot: 0.05, color: '#a16207', sand: '#d6c38d' },
+      { name: '인도', x: 805, y: 385, rx: 48, ry: 62, rot: 0, color: '#4d7c0f', sand: '#d6c38d' },
+      { name: '동아시아(한국·중국)', x: 915, y: 265, rx: 105, ry: 78, rot: -0.1, color: '#4d7c0f', sand: '#d6c38d' },
+      { name: '일본', x: 1055, y: 255, rx: 18, ry: 42, rot: 0.45, color: '#3f6212', sand: '#d6c38d' },
+      { name: '동남아시아', x: 925, y: 435, rx: 78, ry: 62, rot: 0.2, color: '#166534', sand: '#d6c38d' },
+      { name: '오세아니아', x: 1015, y: 595, rx: 72, ry: 52, rot: -0.1, color: '#b45309', sand: '#d6c38d' }
+    ];
 
     function terrainHeight(x, y) {
-      // 대륙 중심부(육지), 외곽(바다), 강줄기(중앙 우측 사선)
-      const dx = (x - MAP_W * 0.5) / (MAP_W * 0.45);
-      const dy = (y - MAP_H * 0.5) / (MAP_H * 0.44);
-      const island = 1.0 - (dx * dx + dy * dy);
-      const river = Math.exp(-Math.pow((x - (620 + Math.sin(y * 0.012) * 70)) / 24, 2));
-      const hill = Math.sin(x * 0.015) * Math.cos(y * 0.014) * 0.25;
-      return island + hill - river * 0.72;
+      let best = -1;
+      for (const c of CONTINENTS) {
+        const dx = x - c.x, dy = y - c.y;
+        const cos = Math.cos(-c.rot), sin = Math.sin(-c.rot);
+        const rx = (dx * cos - dy * sin) / c.rx;
+        const ry = (dx * sin + dy * cos) / c.ry;
+        const val = 1.0 - (rx * rx + ry * ry);
+        if (val > best) best = val;
+      }
+      const hill = Math.sin(x * 0.025) * Math.cos(y * 0.024) * 0.08;
+      return best + hill;
     }
 
     function initWorldObjects() {
       trees.length = 0; rocks.length = 0; berries.length = 0; animals.length = 0;
-      for (let i = 0; i < 110; i++) {
-        const tx = 140 + Math.random() * (MAP_W - 280);
-        const ty = 110 + Math.random() * (MAP_H - 220);
-        if (terrainHeight(tx, ty) > 0.22) {
-          trees.push({ x: tx, y: ty, r: 10 + Math.random() * 10 });
+      for (let i = 0; i < 160; i++) {
+        const tx = 80 + Math.random() * (MAP_W - 160);
+        const ty = 90 + Math.random() * (MAP_H - 180);
+        if (terrainHeight(tx, ty) > 0.16) {
+          trees.push({ x: tx, y: ty, r: 8 + Math.random() * 8 });
         }
       }
-      for (let i = 0; i < 28; i++) {
-        const rx = 160 + Math.random() * (MAP_W - 320);
-        const ry = 130 + Math.random() * (MAP_H - 260);
-        if (terrainHeight(rx, ry) > 0.25) {
-          rocks.push({ x: rx, y: ry, r: 8 + Math.random() * 9 });
+      for (let i = 0; i < 36; i++) {
+        const rx = 80 + Math.random() * (MAP_W - 160);
+        const ry = 90 + Math.random() * (MAP_H - 180);
+        if (terrainHeight(rx, ry) > 0.2) {
+          rocks.push({ x: rx, y: ry, r: 7 + Math.random() * 8 });
         }
       }
-      for (let i = 0; i < 32; i++) {
-        const bx = 200 + Math.random() * (MAP_W - 400);
-        const by = 160 + Math.random() * (MAP_H - 320);
-        if (terrainHeight(bx, by) > 0.20) berries.push({ x: bx, y: by, active: true });
+      for (let i = 0; i < 45; i++) {
+        const bx = 90 + Math.random() * (MAP_W - 180);
+        const by = 100 + Math.random() * (MAP_H - 200);
+        if (terrainHeight(bx, by) > 0.16) berries.push({ x: bx, y: by, active: true });
       }
-      // 동굴 2곳
-      rocks.push({ x: 520, y: 310, r: 22, isCave: true });
-      rocks.push({ x: 740, y: 490, r: 24, isCave: true });
+      // 대륙별 동굴 3곳 (동아프리카 · 동남아 · 동아시아)
+      rocks.push({ x: 635, y: 405, r: 18, isCave: true });
+      rocks.push({ x: 925, y: 430, r: 18, isCave: true });
+      rocks.push({ x: 910, y: 265, r: 18, isCave: true });
 
       const specs = [
-        { kind: 'tiger', emoji: '🐯', count: 2, spd: 1.55, pred: true, hp: 100 },
-        { kind: 'snake', emoji: '🐍', count: 3, spd: 1.05, pred: true, hp: 45 },
-        { kind: 'mammoth', emoji: '🦣', count: 2, spd: 0.75, pred: false, hp: 200 },
-        { kind: 'deer', emoji: '🦌', count: 6, spd: 1.45, pred: false, hp: 35 },
-        { kind: 'rabbit', emoji: '🐇', count: 8, spd: 1.3, pred: false, hp: 15 }
+        { kind: 'tiger', emoji: '🐯', count: 3, spd: 1.55, pred: true, hp: 100 },
+        { kind: 'snake', emoji: '🐍', count: 4, spd: 1.05, pred: true, hp: 45 },
+        { kind: 'mammoth', emoji: '🦣', count: 3, spd: 0.75, pred: false, hp: 200 },
+        { kind: 'deer', emoji: '🦌', count: 8, spd: 1.45, pred: false, hp: 35 },
+        { kind: 'rabbit', emoji: '🐇', count: 10, spd: 1.3, pred: false, hp: 15 }
       ];
       specs.forEach(s => {
         for (let c = 0; c < s.count; c++) {
-          let ax = 260 + Math.random() * (MAP_W - 520);
-          let ay = 200 + Math.random() * (MAP_H - 400);
-          if (terrainHeight(ax, ay) < 0.2) { ax = 560; ay = 400; }
+          let ax = 610 + (Math.random() - 0.5) * 90;
+          let ay = 415 + (Math.random() - 0.5) * 90;
+          for (let t = 0; t < 10; t++) {
+            const tx = 80 + Math.random() * (MAP_W - 160);
+            const ty = 90 + Math.random() * (MAP_H - 180);
+            if (terrainHeight(tx, ty) > 0.2) { ax = tx; ay = ty; break; }
+          }
           animals.push({
             ...s, x: ax, y: ay, vx: 0, vy: 0, ang: Math.random() * 6.28,
             timer: 0, dead: false, attackCd: 0
@@ -252,8 +274,97 @@
           a.intent = '야생에서 숨을 거둠';
           continue;
         }
-        a.hunger = Math.min(100, a.hunger + 0.025);
+        a.hunger = Math.min(100, a.hunger + (a.pregnant ? 0.036 : 0.025));
         if (a.shoutTimer > 0) a.shoutTimer--;
+
+        // 1-0-M) 남성 현실 생물학: 노화·유전에 따른 탈모(대머리) 및 생식 불능
+        if (a.sex === 'M' && tick % 60 === 0) {
+          if (!a.bald && a.age >= 28 && Math.random() < (a.age >= 42 ? 0.015 : 0.005)) {
+            a.bald = true;
+            a.thought = '머리카락이 자꾸 빠지네... 바람이 유난히 시원해.';
+          }
+          a.bioState = [a.bald ? '✨ 대머리' : '', a.infertile ? '🚫 생식불능' : ''].filter(Boolean).join(' · ');
+        }
+
+        // 1-0) 여성 현실 생물학: 월경 주기(28일)·배란/가임기·임신(280일)·산후 회복(45일)
+        if (a.sex === 'F' && tick % 12 === 0) {
+          if (a.pregnant) {
+            a.pregDays = (a.pregDays || 0) + 1;
+            const months = Math.min(10, Math.floor(a.pregDays / 28) + 1);
+            if (a.pregDays === 35) {
+              a.shout = '속이 울렁거려... (입덧)'; a.shoutTimer = 110;
+              a.thought = '몸에 변화가 생겼어. 새 생명이 온 걸까?';
+            } else if (a.pregDays === 140) {
+              a.shout = '뱃속에서 움직여! (태동)'; a.shoutTimer = 110;
+              a.thought = '아기가 뱃속에서 힘차게 발길질을 해.';
+            } else if (a.pregDays >= 280) {
+              // 280일(약 9개월 10일) 만삭 후 출산!
+              a.pregnant = false;
+              a.pregDays = 0;
+              a.postpartum = 45;
+              a.cycleDay = 1;
+              a.energy = Math.max(25, a.energy - 22);
+              const childSex = Math.random() < 0.5 ? 'M' : 'F';
+              const namesM = ['카야', '노아', '이든', '타루', '바르', '세오', '루안', '도하'];
+              const namesF = ['수아', '하라', '미아', '세나', '이레', '라온', '유나', '소이'];
+              const nm = childSex === 'M' ? namesM[nextId % namesM.length] : namesF[nextId % namesF.length];
+              const sameLineage = a.fatherLineage === a.lineage;
+              const mutation = Math.random() < 0.45;
+              const baseDna = ((a.fatherDna || 95) + (a.dna || 95)) / 2;
+              const childDna = Math.max(48, Math.min(99, +(baseDna - (sameLineage ? 10 : 3) + (mutation ? 12 : 0)).toFixed(1)));
+              const newLineage = mutation ? `M${nextId}` : `${a.fatherLineage || 'A'}-${a.lineage}`.slice(0, 5);
+              const baby = {
+                id: nextId++, name: nm, sex: childSex, age: 1,
+                lineage: newLineage, dna: childDna,
+                cycleDay: childSex === 'F' ? 1 : 0, pregnant: false, pregDays: 0, postpartum: 0,
+                bald: false, infertile: Math.random() < 0.04,
+                x: a.x + 12, y: a.y + 8, vx: 0, vy: 0, timer: 0,
+                telo: +(((a.fatherTelo || 73) + a.telo) / 2 + 2).toFixed(1),
+                energy: childDna < 62 ? 78 : 96, hunger: 20,
+                mood: mutation ? '🧬 새 유전자(건강)' : (childDna < 62 ? '⚠️ 유전 취약' : '👶 새 생명 탄생'),
+                intent: `${a.fatherName || '아란'}·${a.name} 사이에서 280일 만에 태어남 (유전 다양성 ${childDna}%)`,
+                thought: mutation ? '몸에 새로운 힘이 도는 것 같아.' : '새로운 세상이 밝고 따뜻해.',
+                diary: [`${simYear}년차 출생 (DNA 다양성 ${childDna}%)`],
+                shout: `응애! (${nm} 탄생!)`, shoutTimer: 160, trail: []
+              };
+              agents.push(baby);
+              a.mood = '🤱 출산 · 산후 회복';
+              a.shout = `아기가 태어났어! (${nm})`; a.shoutTimer = 150;
+              a.thought = '열 달을 품었던 아기가 드디어 세상에 나왔어.';
+              if (settlements.length === 0 && agents.filter(x => x.energy > 0).length >= 3 && terrainHeight(a.x, a.y) > 0.2) {
+                settlements.push({ x: a.x, y: a.y, tier: 1 });
+                document.getElementById('eventsList').insertAdjacentHTML('afterbegin',
+                  `<div class="log-item"><span class="tag">[${simYear}년차 · 건축]</span>가족이 늘어 <strong>첫 번째 움집(🛖)</strong>을 직접 지었습니다!</div>`);
+              }
+              const note = mutation ? ' · 유익한 돌연변이로 유전병 저항력 확보!' : (childDna < 62 ? ' · 근친 유전병 주의' : '');
+              document.getElementById('eventsList').insertAdjacentHTML('afterbegin',
+                `<div class="log-item"><span class="tag">[${simYear}년차 · 출산]</span>${a.name}이 280일 임신 끝에 <strong>${nm}</strong> 출산! (DNA ${childDna}%${note})</div>`);
+              updateHUD();
+            } else {
+              a.bioState = `🤰 임신 ${months}개월 (${a.pregDays}일)`;
+            }
+          } else if (a.postpartum > 0) {
+            a.postpartum--;
+            a.bioState = `🍼 산후 회복 (${a.postpartum}일 남음)`;
+          } else if (a.age >= 14 && a.age <= 48) {
+            a.cycleDay = ((a.cycleDay || 1) % 28) + 1;
+            if (a.cycleDay <= 5) {
+              a.bioState = `🩸 생리 중 (${a.cycleDay}/5일)`;
+              if (tick % 36 === 0) a.energy = Math.max(20, a.energy - 0.6);
+              if (a.cycleDay === 1 && a.shoutTimer <= 0) {
+                a.thought = '생리가 시작됐어. 배가 뻐근하니 무리하지 말자.';
+              }
+            } else if (a.cycleDay >= 11 && a.cycleDay <= 16) {
+              a.bioState = `🌸 배란·가임기 (${a.cycleDay}일차)`;
+            } else {
+              a.bioState = a.cycleDay < 11 ? `🌱 여포기 (${a.cycleDay}일차)` : `🌙 황체기 (${a.cycleDay}일차)`;
+            }
+          } else if (a.age > 48) {
+            a.bioState = '🌿 폐경기 (가임 종료)';
+          } else {
+            a.bioState = '👧 성장기 (초경 전)';
+          }
+        }
 
         // 1-1) 유한한 수명 규칙: 시간 경과로 나이 증가 + 자연사·병사·사고사 자동 발생
         if (tick % 180 === 0) {
@@ -351,7 +462,8 @@
           a.timer--;
         }
 
-        const nx = a.x + a.vx, ny = a.y + a.vy;
+        const speedMult = a.pregnant ? (a.pregDays > 190 ? 0.58 : 0.78) : (a.sex === 'F' && a.cycleDay >= 1 && a.cycleDay <= 5 && a.age >= 14 && a.age <= 48 ? 0.85 : 1.0);
+        const nx = a.x + a.vx * speedMult, ny = a.y + a.vy * speedMult;
         if (terrainHeight(nx, ny) > 0.14) {
           a.x = nx; a.y = ny;
         } else {
@@ -372,49 +484,35 @@
         }
       }
 
-      // 1-2) 자유의지 자연 번식 + 근친 회피 본능 + 유익한 돌연변이(유전병 극복)
+      // 1-2) 현실 생물학 기반 수정·임신 (가임기 11~16일차 + 비임신 + 산후 회복 완료 + 근친 회피)
       if (breedCd > 0) breedCd--;
-      if (breedCd <= 0 && agents.length < 40) {
-        const males = agents.filter(a => a.sex === 'M' && a.energy > 55 && a.hunger < 70 && a.age >= 15);
-        const females = agents.filter(a => a.sex === 'F' && a.energy > 55 && a.hunger < 70 && a.age >= 15);
-        for (const f of females) {
-          // 근친 회피 본능: 가까운 남자 중 혈연(lineage)이 가장 먼 상대를 우선 선택
+      const aliveCount = agents.filter(x => x.energy > 0).length;
+      if (breedCd <= 0 && aliveCount < 36) {
+        const males = agents.filter(a => a.sex === 'M' && !a.infertile && a.energy > 55 && a.hunger < 70 && a.age >= 15);
+        const fertileFemales = agents.filter(a =>
+          a.sex === 'F' && !a.infertile && a.energy > 50 && a.hunger < 75 &&
+          a.age >= 14 && a.age <= 48 &&
+          !a.pregnant && (a.postpartum || 0) <= 0 &&
+          a.cycleDay >= 11 && a.cycleDay <= 16
+        );
+        for (const f of fertileFemales) {
           const nearMales = males.filter(x => Math.hypot(x.x - f.x, x.y - f.y) < 48)
             .sort((a, b) => (a.lineage === f.lineage ? 1 : 0) - (b.lineage === f.lineage ? 1 : 0));
           const m = nearMales[0];
-          if (m && Math.random() < 0.06) {
-            breedCd = 220;
-            const childSex = Math.random() < 0.5 ? 'M' : 'F';
-            const namesM = ['카야', '노아', '이든', '타루', '바르', '세오', '루안', '도하'];
-            const namesF = ['수아', '하라', '미아', '세나', '이레', '라온', '유나', '소이'];
-            const nm = childSex === 'M' ? namesM[nextId % namesM.length] : namesF[nextId % namesF.length];
-            const sameLineage = m.lineage === f.lineage;
-            // 근친 시 유전 다양성 일시 하락, 단 자연 돌연변이(45% 확률)로 새로운 유전자형 분화 → 유전병 극복!
-            const mutation = Math.random() < 0.45;
-            const baseDna = ((m.dna || 95) + (f.dna || 95)) / 2;
-            const childDna = Math.max(48, Math.min(99, +(baseDna - (sameLineage ? 10 : 3) + (mutation ? 12 : 0)).toFixed(1)));
-            const newLineage = mutation ? `M${nextId}` : `${m.lineage}-${f.lineage}`.slice(0, 5);
-            const baby = {
-              id: nextId++, name: nm, sex: childSex, age: 1,
-              lineage: newLineage, dna: childDna,
-              x: f.x + 12, y: f.y + 8, vx: 0, vy: 0, timer: 0,
-              telo: +((m.telo + f.telo) / 2 + 2).toFixed(1),
-              energy: childDna < 62 ? 78 : 96, hunger: 20,
-              mood: mutation ? '🧬 새 유전자(건강)' : (childDna < 62 ? '⚠️ 유전 취약' : '👶 새 생명 탄생'),
-              intent: `${m.name}·${f.name} 사이에서 태어남 (유전 다양성 ${childDna}%)`,
-              thought: mutation ? '몸에 새로운 힘이 도는 것 같아.' : '새로운 세상이 밝고 따뜻해.',
-              diary: [`${simYear}년차 출생 (DNA 다양성 ${childDna}%)`],
-              shout: `응애! (${nm} 탄생!)`, shoutTimer: 160, trail: []
-            };
-            agents.push(baby);
-            if (settlements.length === 0 && agents.filter(x => x.energy > 0).length >= 3 && terrainHeight(f.x, f.y) > 0.2) {
-              settlements.push({ x: f.x, y: f.y, tier: 1 });
-              document.getElementById('eventsList').insertAdjacentHTML('afterbegin',
-                `<div class="log-item"><span class="tag">[${simYear}년차 · 건축]</span>가족이 늘어 <strong>첫 번째 움집(🛖)</strong>을 직접 지었습니다!</div>`);
-            }
-            const note = mutation ? ' · 유익한 돌연변이로 유전병 저항력 확보!' : (childDna < 62 ? ' · 근친 유전병 주의' : '');
+          if (m && Math.random() < 0.08) {
+            breedCd = 160;
+            f.pregnant = true;
+            f.pregDays = 1;
+            f.fatherName = m.name;
+            f.fatherLineage = m.lineage;
+            f.fatherDna = m.dna;
+            f.fatherTelo = m.telo;
+            f.bioState = '🤰 임신 1개월 (1일)';
+            f.mood = '🤰 임신 시작';
+            f.thought = `${m.name}의 아이가 뱃속에 찾아온 것 같아.`;
+            f.shout = '새 생명이 찾아왔어! 💗'; f.shoutTimer = 130;
             document.getElementById('eventsList').insertAdjacentHTML('afterbegin',
-              `<div class="log-item"><span class="tag">[${simYear}년차 · 출생]</span>${m.name}과 ${f.name} 사이에서 <strong>${nm}</strong> 탄생 (DNA ${childDna}%${note})</div>`);
+              `<div class="log-item"><span class="tag">[${simYear}년차 · 임신]</span>가임기였던 <strong>${f.name}</strong>이 ${m.name}과 짝을 이뤄 임신했습니다 (약 280일 예정)</div>`);
             updateHUD();
             break;
           }
@@ -477,7 +575,13 @@
           w.vx = Math.cos(ang) * w.spd; w.vy = Math.sin(ang) * w.spd;
           if (Math.hypot(nearHuman.x - w.x, nearHuman.y - w.y) < 16 && w.attackCd <= 0) {
             w.attackCd = 70;
-            nearHuman.energy = Math.max(0, nearHuman.energy - (w.kind === 'tiger' ? 12 : 7));
+            a.energy = Math.max(0, a.energy - (w.kind === 'tiger' ? 12 : 7));
+            if (a.sex === 'M' && !a.infertile && a.energy > 0 && Math.random() < 0.18) {
+              a.infertile = true;
+              a.bioState = (a.bald ? '✨ 대머리 · ' : '') + '🚫 부상 생식불능';
+              document.getElementById('eventsList').insertAdjacentHTML('afterbegin',
+                `<div class="log-item"><span class="tag">[${simYear}년차 · 부상]</span><strong>${a.name}</strong>이 맹수 습격 후유증으로 생식 불능 상태가 되었습니다.</div>`);
+            }
             nearHuman.mood = nearHuman.energy <= 0 ? '💀 사망' : '🩸 맹수 습격!';
             nearHuman.shout = nearHuman.energy <= 0 ? '으-악...' : '악!! 물렸다!';
             nearHuman.shoutTimer = 110;
@@ -522,32 +626,31 @@
       ctx.scale(cam.zoom, cam.zoom);
       ctx.translate(-cam.x, -cam.y);
 
-      // 육지 대륙 렌더링 (부드러운 2D 지형)
-      ctx.fillStyle = '#d6c38d'; // 모래 해변
-      ctx.beginPath();
-      ctx.ellipse(MAP_W / 2, MAP_H / 2, MAP_W * 0.44, MAP_H * 0.43, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#3f6212'; // 푸른 초원
-      ctx.beginPath();
-      ctx.ellipse(MAP_W / 2, MAP_H / 2, MAP_W * 0.41, MAP_H * 0.40, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#4d7c0f'; // 내륙 숲 지대
-      ctx.beginPath();
-      ctx.ellipse(MAP_W / 2 - 40, MAP_H / 2 - 20, MAP_W * 0.28, MAP_H * 0.27, 0.2, 0, Math.PI * 2);
-      ctx.fill();
-
-      // 흐르는 강줄기
-      ctx.strokeStyle = '#0284c7';
-      ctx.lineWidth = 26;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      for (let ry = 40; ry <= MAP_H - 40; ry += 20) {
-        const rx = 620 + Math.sin(ry * 0.012) * 70;
-        if (ry === 40) ctx.moveTo(rx, ry); else ctx.lineTo(rx, ry);
+      // 실제 지구 대륙 렌더링 (아프리카 · 동남아 · 동아시아 · 유럽 · 아메리카 · 오세아니아)
+      for (const c of CONTINENTS) {
+        ctx.fillStyle = c.sand; // 해안선
+        ctx.beginPath();
+        ctx.ellipse(c.x, c.y, c.rx + 8, c.ry + 8, c.rot, 0, Math.PI * 2);
+        ctx.fill();
       }
-      ctx.stroke();
+      for (const c of CONTINENTS) {
+        ctx.fillStyle = c.color; // 대륙 내륙
+        ctx.beginPath();
+        ctx.ellipse(c.x, c.y, c.rx, c.ry, c.rot, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // 나일강 (아프리카) & 메콩강 (동남아)
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 8; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(625, 445); ctx.quadraticCurveTo(635, 360, 620, 290); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(910, 380); ctx.quadraticCurveTo(925, 420, 935, 465); ctx.stroke();
+
+      // 대륙 이름 라벨
+      ctx.fillStyle = 'rgba(255,255,255,0.65)';
+      ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+      for (const c of CONTINENTS) {
+        ctx.fillText(c.name, c.x, c.y - c.ry + 18);
+      }
 
       // 열매 덤불
       for (const b of berries) {
@@ -654,14 +757,24 @@
           ctx.lineWidth = 2.5;
           ctx.beginPath(); ctx.arc(a.x, a.y, 14, 0, Math.PI * 2); ctx.stroke();
         }
-        // 몸통
+        // 몸통 (임신 시 배가 불러오는 크기 반영, 대머리는 반짝이는 민머리 표시)
+        const bodyRadius = a.pregnant ? 8 + Math.min(4, (a.pregDays || 0) / 70) : 8;
         ctx.fillStyle = a.energy <= 0 ? '#64748b' : (a.sex === 'F' ? '#ec4899' : '#38bdf8');
-        ctx.beginPath(); ctx.arc(a.x, a.y, 8, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.stroke();
+        ctx.beginPath(); ctx.arc(a.x, a.y, bodyRadius, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = a.pregnant ? '#fde047' : '#fff'; ctx.lineWidth = a.pregnant ? 2.2 : 1.6; ctx.stroke();
+        if (a.bald && a.energy > 0) {
+          ctx.fillStyle = 'rgba(254, 240, 138, 0.85)';
+          ctx.beginPath(); ctx.arc(a.x - 2, a.y - 3, 2.5, 0, Math.PI * 2); ctx.fill();
+        }
 
-        // 이름 & 상태
+        // 이름 & 상태 (생리/가임/임신/대머리/생식불능 배지 포함)
+        const bioBadge = a.energy <= 0 ? '' : (
+          a.sex === 'F'
+            ? (a.pregnant ? ' 🤰' : (a.infertile ? ' 🚫' : (a.cycleDay <= 5 && a.age >= 14 && a.age <= 48 ? ' 🩸' : (a.cycleDay >= 11 && a.cycleDay <= 16 && a.age >= 14 && a.age <= 48 ? ' 🌸' : ''))))
+            : `${a.bald ? ' ✨' : ''}${a.infertile ? ' 🚫' : ''}`
+        );
         ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif';
-        ctx.fillText(`${a.name} (${a.energy}%)`, a.x, a.y - 16);
+        ctx.fillText(`${a.name}${bioBadge} (${a.energy}%)`, a.x, a.y - 16);
 
         // 말풍선
         if (a.shoutTimer > 0 && a.shout) {
@@ -719,6 +832,7 @@
       pc.innerHTML = `
         <strong>${a.sex === 'F' ? '👩' : '👨'} #${a.id} ${a.name}</strong> (${a.age}세) · ${a.mood}
         <div style="color:#94a3b8;margin-top:3px;">🧬 텔로미어 ${a.telo}% · 다양성 ${a.dna || 98}% · ⚡ 체력 ${Math.round(a.energy)}% · 🍖 허기 ${Math.round(a.hunger)}%</div>
+        ${a.bioState ? `<div style="color:${a.sex === 'F' ? '#f472b6' : '#fbbf24'};margin-top:3px;">${a.bioState}</div>` : ''}
         <div style="color:#38bdf8;margin-top:3px;">${a.intent}</div>
       `;
       renderPeopleFeed();
@@ -731,7 +845,7 @@
         const div = document.createElement('div');
         div.className = 'person-item' + (p.id === focusedId ? ' selected' : '');
         div.innerHTML = `
-          <div><strong>${p.sex === 'F' ? '👩' : '👨'} #${p.id} ${p.name}</strong> (${p.age}세) · ${p.mood} · ⚡${Math.round(p.energy)}%</div>
+          <div><strong>${p.sex === 'F' ? '👩' : '👨'} #${p.id} ${p.name}</strong> (${p.age}세) · ${p.mood} · ⚡${Math.round(p.energy)}% ${p.bioState ? `· <span style="color:${p.sex === 'F' ? '#f472b6' : '#fbbf24'};">${p.bioState}</span>` : ''}</div>
           <div style="color:#cbd5e1;font-size:0.8rem;margin-top:2px;">💭 "${p.thought}"</div>
           <div style="color:#64748b;font-size:0.75rem;margin-top:3px;">${(p.diary || []).join(' → ')}</div>
         `;
@@ -767,11 +881,19 @@
         const namesM = ['카야', '노아', '이든', '타루', '바르', '세오', '루안', '도하'];
         const namesF = ['수아', '하라', '미아', '세나', '이레', '라온', '유나', '소이'];
         const nm = sx === 'M' ? namesM[nextId % namesM.length] : namesF[nextId % namesF.length];
-        const px = 440 + Math.random() * 340, py = 260 + Math.random() * 280;
+        const px = 80 + Math.random() * (MAP_W - 160), py = 90 + Math.random() * (MAP_H - 180);
+        const isBald = sx === 'M' && Math.random() < 0.22;
+        const isInfertile = Math.random() < 0.04;
+        const fCycle = sx === 'F' ? (1 + Math.floor(Math.random() * 28)) : 0;
         if (terrainHeight(px, py) > 0.18) {
           agents.push({
             id: nextId++, name: nm, sex: sx, age: 18 + Math.floor(Math.random() * 15),
             lineage: `G${Math.floor(simYear / 200)}-${i}`, dna: +(88 + Math.random() * 11).toFixed(1),
+            cycleDay: fCycle, pregnant: false, pregDays: 0, postpartum: 0,
+            bald: isBald, infertile: isInfertile,
+            bioState: sx === 'M'
+              ? [isBald ? '✨ 대머리' : '', isInfertile ? '🚫 생식불능' : ''].filter(Boolean).join(' · ')
+              : (isInfertile ? '🚫 불임' : (fCycle <= 5 ? `🩸 생리 중 (${fCycle}/5일)` : fCycle <= 16 && fCycle >= 11 ? `🌸 배란·가임기 (${fCycle}일차)` : `🌙 황체/여포기 (${fCycle}일차)`)),
             x: px, y: py, vx: 0, vy: 0, timer: 0, telo: 72.0, energy: 95, hunger: 25,
             mood: simYear >= 12000 ? '🏙️ 현대 시민' : simYear >= 8000 ? '⚙️ 산업 시민' : simYear >= 3000 ? '🏰 성벽 주민' : '🌾 마을 주민',
             intent: simYear >= 12000 ? '전기와 인터넷, 2026년 현대 도시에서 살아가는 중' : simYear >= 8000 ? '증기기관과 공장이 돌아가는 산업 도시에서 생활 중' : simYear >= 500 ? '직접 지은 집과 농경지·촌락을 일구며 사는 중' : '함께 모여 직접 첫 움집을 짓고 가꾸는 중',
@@ -788,7 +910,7 @@
       const tier = simYear >= 12000 ? 4 : simYear >= 3000 ? 3 : simYear >= 500 ? 2 : 1;
       settlements.forEach(s => { s.tier = Math.max(s.tier, tier); });
       while (settlements.length < Math.min(8, Math.floor(simYear / 150) + 1)) {
-        const sx = 420 + Math.random() * 360, sy = 250 + Math.random() * 300;
+        const sx = 90 + Math.random() * (MAP_W - 180), sy = 100 + Math.random() * (MAP_H - 200);
         if (terrainHeight(sx, sy) > 0.2) settlements.push({ x: sx, y: sy, tier });
       }
       const eraDesc = simYear >= 12026
@@ -870,8 +992,12 @@
           ...p,
           lineage: idx === 0 ? 'A' : 'B',
           dna: 98.0,
-          x: 560 + idx * 36,
-          y: 380 + idx * 14,
+          cycleDay: p.sex === 'F' ? 11 : 0,
+          pregnant: false, pregDays: 0, postpartum: 0,
+          bald: false, infertile: false,
+          bioState: p.sex === 'F' ? '🌸 배란·가임기 (11일차)' : '',
+          x: 615 + idx * 24,
+          y: 410 + idx * 12,
           vx: 0, vy: 0, timer: 0,
           shout: '', shoutTimer: 0,
           trail: []
