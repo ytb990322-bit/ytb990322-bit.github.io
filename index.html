@@ -1759,6 +1759,7 @@
       tick++;
 
       if (animRunning && world) {
+        try {
         updateAgents3D();
 
         // 바다 물결 일렁임
@@ -1944,6 +1945,7 @@
         });
 
         updateCamera3D();
+        } catch (err) { console.error(err); updateCamera3D(); }
       }
 
       if (renderer && scene && camera) {
