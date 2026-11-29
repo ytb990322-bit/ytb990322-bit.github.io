@@ -176,6 +176,7 @@
         <button class="btn active" id="toggleAnim">⏸ 세상 일시정지</button>
         <button class="btn" id="zoomOrigin">📍 발원지 주변 보기</button>
         <button class="btn" id="zoomWorld">🌐 지구 전체 보기</button>
+        <button class="btn" id="povBtn">👁️ 1인칭 시점</button>
         <button class="btn" id="unfollowBtn" style="display:none;background:#b45309;border-color:#fbbf24;">🎯 추적 해제</button>
       </div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
@@ -248,16 +249,17 @@
         agents.push({
           id: p.id,
           name: p.name,
+          sex: p.sex || (p.id % 2 === 1 ? 'M' : 'F'),
           baseR: p.r,
           baseC: p.c,
-          r: p.r + (Math.random() - 0.5) * 0.75,
-          c: p.c + (Math.random() - 0.5) * 0.75,
+          r: p.r + (p.id === 1 ? 0.35 : -0.35),
+          c: p.c + (p.id === 1 ? -0.45 : 0.45),
           vr, vc,
-          angle: Math.atan2(vr, vc),
+          angle: p.id === 1 ? -0.65 : 2.45,
           phase: Math.random() * 10,
-          outfit: OUTFITS[p.id % OUTFITS.length],
+          outfit: p.sex === 'F' ? '#b45309' : OUTFITS[p.id % OUTFITS.length],
           hair: HAIRS[p.id % HAIRS.length],
-          hasSpear: p.id % 3 === 0,
+          hasSpear: p.sex !== 'F',
           age: p.age,
           telo: p.telo,
           energy: p.energy,
@@ -266,6 +268,13 @@
           diary: p.diary || [],
           trail: [[p.r, p.c]]
         });
+      }
+
+      if (agents.length > 0) {
+        selectedAgent = agents[0];
+        zoomMode = 'pov';
+        updateFollowBtn();
+        showPersonCard(selectedAgent);
       }
 
       renderLogs();
@@ -289,8 +298,8 @@
       const feed = document.getElementById('peopleFeed');
       const sample = agents.slice(0, 25);
       feed.innerHTML = sample.map(p => `
-        <div class="log-item" style="cursor:pointer;" onclick="focusAgent(${p.id})">
-          <span class="tag">#${p.id} ${p.name} (${p.age}세)</span>
+        <div class="log-item" style="cursor:pointer;" onclick="enterPOV(${p.id})">
+          <span class="tag">${p.sex === 'F' ? '👩' : '👨'} #${p.id} ${p.name} (${p.age}세)</span>
           <span style="color:#94a3b8;font-size:0.78rem;">🧬${p.telo}% · ⚡${p.energy}%</span><br>
           <span style="font-size:0.82rem;color:#fde68a;">💭 "${p.thought}"</span><br>
           <span style="font-size:0.79rem;color:#94a3b8;">${p.diary.join(' → ')}</span>
@@ -300,13 +309,32 @@
 
     function updateFollowBtn() {
       const btn = document.getElementById('unfollowBtn');
-      if (zoomMode === 'follow' && selectedAgent) {
+      const povBtn = document.getElementById('povBtn');
+      document.getElementById('zoomOrigin').classList.toggle('active', zoomMode === 'origin');
+      document.getElementById('zoomWorld').classList.toggle('active', zoomMode === 'world');
+      povBtn.classList.toggle('active', zoomMode === 'pov');
+      if ((zoomMode === 'follow' || zoomMode === 'pov') && selectedAgent) {
         btn.style.display = 'inline-block';
-        btn.textContent = `🎯 #${selectedAgent.id} ${selectedAgent.name} 추적 중 (해제)`;
+        btn.textContent = `🎯 #${selectedAgent.id} ${selectedAgent.name} ${zoomMode === 'pov' ? '1인칭' : '추적'} 중 (해제)`;
       } else {
         btn.style.display = 'none';
       }
     }
+
+    window.enterPOV = function(id) {
+      if (id !== undefined) {
+        const found = agents.find(a => a.id === id);
+        if (found) selectedAgent = found;
+      }
+      if (!selectedAgent && agents.length > 0) {
+        selectedAgent = agents[0];
+      }
+      if (!selectedAgent) return;
+      zoomMode = 'pov';
+      updateFollowBtn();
+      showPersonCard(selectedAgent);
+      drawWorld();
+    };
 
     window.focusAgent = function(id) {
       const p = agents.find(a => a.id === id);
@@ -359,10 +387,14 @@
       card.style.display = 'block';
       const diaryHtml = (p.diary || []).map(d => `<div style="margin-top:3px;font-size:0.79rem;color:#cbd5e1;">• ${d}</div>`).join('');
       card.innerHTML = `
-        <strong>#${p.id} ${p.name}</strong> (${p.age}세)<br>
+        <strong>${p.sex === 'F' ? '👩' : '👨'} #${p.id} ${p.name}</strong> (${p.age}세)<br>
         <div style="font-size:0.79rem;color:#94a3b8;margin:3px 0 6px;">🧬 텔로미어 ${p.telo}% · ⚡ 체력 ${p.energy}% · 🤝 협동성 ${p.coop}%</div>
         <div style="background:rgba(251,191,36,0.12);border-left:2px solid #fbbf24;padding:5px 8px;margin-bottom:6px;font-size:0.81rem;color:#fef3c7;">💭 "${p.thought}"</div>
         <div style="border-top:1px solid #334155;padding-top:5px;margin-bottom:7px;"><b>오늘 24시간 일상</b>${diaryHtml}</div>
+        <div style="display:flex;gap:6px;margin-bottom:7px;">
+          <button class="btn ${zoomMode === 'pov' ? 'active' : ''}" style="flex:1;padding:5px 8px;font-size:0.78rem;" onclick="enterPOV(${p.id})">👁️ 이 사람 눈으로 보기</button>
+          <button class="btn ${zoomMode === 'follow' ? 'active' : ''}" style="flex:1;padding:5px 8px;font-size:0.78rem;" onclick="focusAgent(${p.id})">🗺️ 위에서 따라가기</button>
+        </div>
         <div style="display:flex;gap:5px;">
           <input id="talkInput" type="text" placeholder="원시인에게 말 걸기..." style="flex:1;background:#0b1220;border:1px solid #334155;color:#f8fafc;padding:4px 8px;border-radius:6px;font-size:0.78rem;" onkeydown="if(event.key==='Enter')talkToPerson()" />
           <button class="btn active" style="padding:4px 9px;font-size:0.76rem;" onclick="talkToPerson()">전송</button>
@@ -393,6 +425,17 @@
         } else if (Math.random() < 0.02) {
           a.vr = (Math.random() - 0.5) * 0.016;
           a.vc = (Math.random() - 0.5) * 0.016;
+        }
+        // 소수 인원(2명 등)일 때는 서로 너무 멀어지지 않고 가끔 다가가며 교감
+        if (agents.length === 2) {
+          const other = agents.find(o => o.id !== a.id);
+          if (other) {
+            const distToOther = Math.hypot(other.r - a.r, other.c - a.c);
+            if (distToOther > 1.8) {
+              a.vr += (other.r - a.r) * 0.004;
+              a.vc += (other.c - a.c) * 0.004;
+            }
+          }
         }
         const speed = Math.hypot(a.vr, a.vc);
         if (speed > 0.002) {
@@ -513,7 +556,307 @@
       ctx.restore();
     }
 
+    function normAngle(ang) {
+      while (ang > Math.PI) ang -= Math.PI * 2;
+      while (ang < -Math.PI) ang += Math.PI * 2;
+      return ang;
+    }
+
+    function drawFirstPerson(me) {
+      const H = world.meta.height, W = world.meta.width;
+      const cw = canvas.width, ch = canvas.height;
+      const nowHour = new Date().getHours();
+      const isNight = nowHour < 6 || nowHour >= 19;
+      const bob = Math.sin(me.phase * 1.1) * 4;
+      const horizon = ch * 0.48 + bob;
+      const fov = Math.PI * 0.58;
+
+      document.getElementById('hudOverlay').textContent =
+        `👁️ #${me.id} ${me.name}의 시선 (1인칭) · ${isNight ? '🌙 밤' : '☀️ 낮'} (${nowHour}시) · 화면 클릭으로 개입 가능`;
+
+      // 1. 하늘 그라데이션
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, horizon);
+      if (isNight) {
+        skyGrad.addColorStop(0, '#020617');
+        skyGrad.addColorStop(1, '#0f172a');
+      } else {
+        skyGrad.addColorStop(0, '#0284c7');
+        skyGrad.addColorStop(0.65, '#38bdf8');
+        skyGrad.addColorStop(1, '#bae6fd');
+      }
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, cw, horizon + 2);
+
+      // 태양 / 달 & 별
+      if (isNight) {
+        ctx.fillStyle = '#e2e8f0';
+        for (let i = 0; i < 40; i++) {
+          const sx = ((i * 197 + Math.floor(me.angle * 180)) % cw + cw) % cw;
+          const sy = (i * 73) % (horizon * 0.8);
+          ctx.fillRect(sx, sy, 2, 2);
+        }
+        const moonX = ((cw * 0.65 - me.angle * 160) % cw + cw) % cw;
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(moonX, horizon * 0.3, 22, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        const sunX = ((cw * 0.55 - me.angle * 180) % cw + cw) % cw;
+        const sunGrad = ctx.createRadialGradient(sunX, horizon * 0.28, 4, sunX, horizon * 0.28, 52);
+        sunGrad.addColorStop(0, '#fef9c3');
+        sunGrad.addColorStop(0.4, 'rgba(253, 224, 71, 0.7)');
+        sunGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        ctx.fillStyle = sunGrad;
+        ctx.beginPath();
+        ctx.arc(sunX, horizon * 0.28, 52, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 2. 원근 지평선 지형 (바다·모래·초원·숲)
+      const groundGrad = ctx.createLinearGradient(0, horizon, 0, ch);
+      const myR = Math.max(0, Math.min(H - 1, Math.round(me.r)));
+      const myC = ((Math.round(me.c) % W) + W) % W;
+      const myT = world.terrain[myR][myC];
+      if (isNight) {
+        groundGrad.addColorStop(0, '#0f291e');
+        groundGrad.addColorStop(1, '#07130d');
+      } else if (myT === 1) {
+        groundGrad.addColorStop(0, '#78716c');
+        groundGrad.addColorStop(1, '#44403c');
+      } else {
+        groundGrad.addColorStop(0, '#3f8f4e');
+        groundGrad.addColorStop(1, '#1e4625');
+      }
+      ctx.fillStyle = groundGrad;
+      ctx.fillRect(0, horizon, cw, ch - horizon);
+
+      // 전방 지형 스트립(바다/모래/숲 색감 반영)
+      const strips = 36;
+      for (let s = 0; s < strips; s++) {
+        const ang = me.angle - fov / 2 + (s / strips) * fov;
+        for (let dist = 1.0; dist <= 9.0; dist += 1.2) {
+          const sr = Math.max(0, Math.min(H - 1, Math.round(me.r + Math.sin(ang) * dist)));
+          const sc = ((Math.round(me.c + Math.cos(ang) * dist) % W) + W) % W;
+          const st = world.terrain[sr][sc];
+          if (st === 0) {
+            const py = horizon + (ch - horizon) * (1 / (dist * 0.8 + 0.5));
+            const stripW = cw / strips + 2;
+            ctx.fillStyle = isNight ? 'rgba(14, 116, 144, 0.35)' : 'rgba(14, 165, 233, 0.45)';
+            ctx.fillRect((s / strips) * cw, horizon, stripW, Math.max(8, py - horizon));
+            break;
+          }
+        }
+      }
+
+      // 3. 시야 내 모든 오브젝트 수집 후 거리순(먼 것 -> 가까운 것) 정렬
+      const items = [];
+      for (const p of props) {
+        const dr = p.r - me.r, dc = p.c - me.c;
+        const d = Math.hypot(dr, dc);
+        if (d < 0.25 || d > 11) continue;
+        const diff = normAngle(Math.atan2(dr, dc) - me.angle);
+        if (Math.abs(diff) > fov * 0.68) continue;
+        items.push({ kind: p.type, d, diff, s: p.s });
+      }
+
+      // 발원지 모닥불
+      const [or, oc] = world.meta.origin;
+      {
+        const dr = or + 0.5 - me.r, dc = oc + 0.5 - me.c;
+        const d = Math.hypot(dr, dc);
+        const diff = normAngle(Math.atan2(dr, dc) - me.angle);
+        if (d > 0.25 && d < 12 && Math.abs(diff) < fov * 0.68) {
+          items.push({ kind: 'campfire', d, diff });
+        }
+      }
+
+      // 이펙트
+      for (const ef of effects) {
+        const dr = ef.r - me.r, dc = ef.c - me.c;
+        const d = Math.hypot(dr, dc);
+        const diff = normAngle(Math.atan2(dr, dc) - me.angle);
+        if (d > 0.2 && d < 12 && Math.abs(diff) < fov * 0.68) {
+          items.push({ kind: 'effect', ef, d, diff });
+        }
+      }
+
+      // 다른 원시인들
+      for (const a of agents) {
+        if (a.id === me.id) continue;
+        const dr = a.r - me.r, dc = a.c - me.c;
+        const d = Math.hypot(dr, dc);
+        if (d < 0.25 || d > 11) continue;
+        const diff = normAngle(Math.atan2(dr, dc) - me.angle);
+        if (Math.abs(diff) > fov * 0.68) continue;
+        items.push({ kind: 'person', a, d, diff });
+      }
+
+      items.sort((x, y) => y.d - x.d);
+
+      for (const it of items) {
+        const sx = cw * 0.5 + (it.diff / (fov * 0.5)) * (cw * 0.5);
+        const scale = Math.min(3.4, 2.3 / (it.d + 0.35));
+        const baseY = horizon + (ch - horizon) * Math.min(0.95, 0.9 / (it.d * 0.72 + 0.45));
+
+        if (it.kind === 'tree') {
+          const th = 125 * scale * (it.s || 0.8);
+          const tw = 56 * scale * (it.s || 0.8);
+          ctx.fillStyle = '#5c3a21';
+          ctx.fillRect(sx - tw * 0.14, baseY - th * 0.45, tw * 0.28, th * 0.45);
+          ctx.fillStyle = isNight ? '#0f3f21' : '#15803d';
+          ctx.beginPath();
+          ctx.arc(sx, baseY - th * 0.65, tw * 0.55, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = isNight ? '#14532d' : '#16a34a';
+          ctx.beginPath();
+          ctx.arc(sx - tw * 0.15, baseY - th * 0.78, tw * 0.4, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (it.kind === 'rock') {
+          const rw = 38 * scale, rh = 24 * scale;
+          ctx.fillStyle = '#78716c';
+          ctx.beginPath();
+          ctx.ellipse(sx, baseY - rh * 0.35, rw, rh, 0, Math.PI, 0);
+          ctx.fill();
+        } else if (it.kind === 'campfire') {
+          const fh = 42 * scale;
+          const glow = ctx.createRadialGradient(sx, baseY - fh * 0.4, 2, sx, baseY - fh * 0.4, fh * 1.8);
+          glow.addColorStop(0, 'rgba(251, 146, 60, 0.95)');
+          glow.addColorStop(1, 'rgba(251, 146, 60, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(sx, baseY - fh * 0.4, fh * 1.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#f97316';
+          ctx.beginPath();
+          ctx.moveTo(sx - 12 * scale, baseY);
+          ctx.lineTo(sx, baseY - fh - Math.sin(tick * 0.25) * 6 * scale);
+          ctx.lineTo(sx + 12 * scale, baseY);
+          ctx.fill();
+        } else if (it.kind === 'effect') {
+          if (it.ef.type === 'food') {
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.arc(sx, baseY - 12 * scale, 10 * scale, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (it.ef.type === 'fire') {
+            ctx.fillStyle = '#fb923c';
+            ctx.beginPath();
+            ctx.arc(sx, baseY - 18 * scale, 16 * scale, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (it.kind === 'person') {
+          const p = it.a;
+          const ph = 96 * scale;
+          const pw = 34 * scale;
+          // 그림자
+          ctx.fillStyle = 'rgba(0,0,0,0.28)';
+          ctx.beginPath();
+          ctx.ellipse(sx, baseY, pw * 0.55, pw * 0.2, 0, 0, Math.PI * 2);
+          ctx.fill();
+          // 다리
+          ctx.fillStyle = '#d6a584';
+          ctx.fillRect(sx - pw * 0.26, baseY - ph * 0.35, pw * 0.18, ph * 0.35);
+          ctx.fillRect(sx + pw * 0.08, baseY - ph * 0.35, pw * 0.18, ph * 0.35);
+          // 가죽옷 몸통
+          ctx.fillStyle = p.outfit;
+          ctx.beginPath();
+          ctx.roundRect(sx - pw * 0.42, baseY - ph * 0.76, pw * 0.84, ph * 0.45, 6 * scale);
+          ctx.fill();
+          // 창
+          if (p.hasSpear) {
+            ctx.strokeStyle = '#78350f';
+            ctx.lineWidth = Math.max(1.5, 3 * scale);
+            ctx.beginPath();
+            ctx.moveTo(sx + pw * 0.48, baseY);
+            ctx.lineTo(sx + pw * 0.54, baseY - ph * 1.15);
+            ctx.stroke();
+          }
+          // 얼굴 & 머리카락
+          ctx.fillStyle = '#f1c2a0';
+          ctx.beginPath();
+          ctx.arc(sx, baseY - ph * 0.88, pw * 0.32, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = p.hair;
+          if (p.sex === 'F') {
+            ctx.beginPath();
+            ctx.arc(sx, baseY - ph * 0.89, pw * 0.36, Math.PI * 0.85, Math.PI * 2.15);
+            ctx.fill();
+            ctx.fillRect(sx - pw * 0.36, baseY - ph * 0.89, pw * 0.14, ph * 0.28);
+            ctx.fillRect(sx + pw * 0.22, baseY - ph * 0.89, pw * 0.14, ph * 0.28);
+          } else {
+            ctx.beginPath();
+            ctx.arc(sx, baseY - ph * 0.91, pw * 0.33, Math.PI, Math.PI * 2);
+            ctx.fill();
+          }
+          // 가까운 사람 이름/말풍선
+          if (it.d < 4.5) {
+            ctx.font = `${Math.max(11, Math.round(11 * scale))}px "Noto Sans KR", sans-serif`;
+            const lbl = p.shoutTimer > 0 && p.shout ? `${p.name}: ${p.shout.slice(0, 16)}` : `#${p.id} ${p.name}`;
+            ctx.textAlign = 'center';
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+            const tw = ctx.measureText(lbl).width + 12;
+            ctx.fillRect(sx - tw / 2, baseY - ph * 1.15 - 16, tw, 18);
+            ctx.fillStyle = '#fef3c7';
+            ctx.fillText(lbl, sx, baseY - ph * 1.15 - 3);
+          }
+        }
+      }
+
+      // 비/벼락 전체 화면 이펙트
+      for (const ef of effects) {
+        if (ef.type === 'rain') {
+          ctx.strokeStyle = 'rgba(125, 211, 252, 0.55)';
+          ctx.lineWidth = 1.6;
+          for (let i = 0; i < 45; i++) {
+            const rx = (i * 97 + tick * 5) % cw;
+            const ry = (i * 61 + tick * 12) % ch;
+            ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 4, ry + 16); ctx.stroke();
+          }
+        } else if (ef.type === 'bolt' && ef.ttl > 240) {
+          ctx.fillStyle = 'rgba(254, 240, 138, 0.42)';
+          ctx.fillRect(0, 0, cw, ch);
+        }
+      }
+
+      // 4. 1인칭 시점 내 손 / 나무창 (화면 하단 우측)
+      if (me.hasSpear) {
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.moveTo(cw * 0.84, ch + 10);
+        ctx.lineTo(cw * 0.72, ch * 0.62 + bob * 1.4);
+        ctx.stroke();
+        ctx.fillStyle = '#cbd5e1';
+        ctx.beginPath();
+        ctx.moveTo(cw * 0.72, ch * 0.62 + bob * 1.4);
+        ctx.lineTo(cw * 0.695, ch * 0.54 + bob * 1.4);
+        ctx.lineTo(cw * 0.74, ch * 0.58 + bob * 1.4);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = '#e6b89c';
+        ctx.beginPath();
+        ctx.ellipse(cw * 0.78, ch * 0.92 + bob * 1.4, 28, 46, -0.35, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 5. 내가 방금 한 말/속마음 자막 (화면 하단 중앙)
+      const subText = (me.shoutTimer > 0 && me.shout) ? `🗣️ "${me.shout}"` : `💭 "${me.thought}"`;
+      ctx.font = '14px "Noto Sans KR", sans-serif';
+      const stw = ctx.measureText(subText).width + 26;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.beginPath();
+      ctx.roundRect(cw / 2 - stw / 2, ch - 44, stw, 30, 8);
+      ctx.fill();
+      ctx.fillStyle = '#fef3c7';
+      ctx.textAlign = 'center';
+      ctx.fillText(subText, cw / 2, ch - 24);
+    }
+
     function drawWorld() {
+      if (zoomMode === 'pov' && selectedAgent) {
+        drawFirstPerson(selectedAgent);
+        return;
+      }
       const H = world.meta.height, W = world.meta.width;
       const cw = canvas.width, ch = canvas.height;
       const { viewR0, viewC0, viewRows, viewCols } = getCamera();
@@ -721,8 +1064,14 @@
 
       // 개입 모드가 켜져 있으면 지도에 먹이/불씨/비/벼락 투하!
       if (actionMode) {
-        const gr = viewR0 + y / cellH;
-        const gc = viewC0 + x / cellW;
+        let gr, gc;
+        if (zoomMode === 'pov' && selectedAgent) {
+          gr = selectedAgent.r + Math.sin(selectedAgent.angle) * 2.5;
+          gc = selectedAgent.c + Math.cos(selectedAgent.angle) * 2.5;
+        } else {
+          gr = viewR0 + y / cellH;
+          gc = viewC0 + x / cellW;
+        }
         effects.push({ type: actionMode, r: gr, c: gc, ttl: 260 });
         const shouts = {
           food: '카-루!! (하늘에서 열매가!)',
@@ -766,6 +1115,7 @@
     });
     document.getElementById('zoomOrigin').addEventListener('click', () => { zoomMode = 'origin'; updateFollowBtn(); drawWorld(); });
     document.getElementById('zoomWorld').addEventListener('click', () => { zoomMode = 'world'; updateFollowBtn(); drawWorld(); });
+    document.getElementById('povBtn').addEventListener('click', () => { enterPOV(); });
     document.getElementById('unfollowBtn').addEventListener('click', () => {
       selectedAgent = null;
       zoomMode = 'origin';
