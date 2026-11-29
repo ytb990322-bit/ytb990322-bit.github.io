@@ -251,6 +251,7 @@
           telo: p.telo,
           energy: p.energy,
           coop: p.coop,
+          thought: p.thought || '오늘도 무사히 해가 지길...',
           diary: p.diary || []
         });
       }
@@ -267,7 +268,8 @@
         <div class="log-item" style="cursor:pointer;" onclick="focusAgent(${p.id})">
           <span class="tag">#${p.id} ${p.name} (${p.age}세)</span>
           <span style="color:#94a3b8;font-size:0.78rem;">🧬${p.telo}% · ⚡${p.energy}%</span><br>
-          <span style="font-size:0.81rem;color:#cbd5e1;">${p.diary.join(' → ')}</span>
+          <span style="font-size:0.82rem;color:#fde68a;">💭 "${p.thought}"</span><br>
+          <span style="font-size:0.79rem;color:#94a3b8;">${p.diary.join(' → ')}</span>
         </div>
       `).join('');
     }
@@ -287,6 +289,7 @@
       card.innerHTML = `
         <strong>#${p.id} ${p.name}</strong> (${p.age}세)<br>
         <div style="font-size:0.79rem;color:#94a3b8;margin:3px 0 6px;">🧬 텔로미어 ${p.telo}% · ⚡ 체력 ${p.energy}% · 🤝 협동성 ${p.coop}%</div>
+        <div style="background:rgba(251,191,36,0.12);border-left:2px solid #fbbf24;padding:5px 8px;margin-bottom:6px;font-size:0.81rem;color:#fef3c7;">💭 "${p.thought}"</div>
         <div style="border-top:1px solid #334155;padding-top:5px;"><b>오늘 24시간 일상</b>${diaryHtml}</div>
       `;
     }
@@ -399,6 +402,27 @@
         ctx.strokeStyle = '#9a3412';
         ctx.lineWidth = 1;
         ctx.stroke();
+      }
+
+      // 선택된 사람 또는 대표 몇 명의 속마음 말풍선 띄우기
+      const bubbleTargets = selectedAgent ? [selectedAgent] : agents.filter((_, i) => i % 38 === (Math.floor(tick / 180) % 38)).slice(0, 2);
+      ctx.font = '11px "Noto Sans KR", sans-serif';
+      for (const b of bubbleTargets) {
+        const bx = (b.c - viewC0 + 0.5) * cellW;
+        const by = (b.r - viewR0 + 0.5) * cellH - 14;
+        if (bx < 40 || bx > cw - 40 || by < 20 || by > ch - 10) continue;
+        const label = `💭 ${b.name}: ${b.thought.slice(0, 18)}${b.thought.length > 18 ? '…' : ''}`;
+        const tw = ctx.measureText(label).width + 14;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+        ctx.beginPath();
+        ctx.roundRect(bx - tw / 2, by - 16, tw, 20, 6);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.5)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = '#fef3c7';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, bx, by - 2);
       }
 
       // 밤 어두운 대기 필터
