@@ -257,6 +257,8 @@
     let obstacles = []; // 나무·바위·모닥불 충돌 영역 {x, z, r}
     let windTargets = []; // 바람에 흔들리는 나무·수풀 그룹
     let windPollen = null; // 바람에 날리는 풀씨·공기 입자
+    let wildlife = []; // 호랑이·사슴 등 산짐승
+    let fishes = []; // 바다 속 물고기 떼
 
     const WORLD_SCALE = 52; // 현실 지구 비율 (사람 1.7m 기준 1셀 = 52m, 전체 수 km 대륙+바다)
     const WATER_LEVEL = 0.0;
@@ -632,8 +634,132 @@
           scene.add(tree);
           windTargets.push({ mesh: tree, phase: i * 0.3, amp: 0.022 });
           obstacles.push({ x: wx, z: wz, r: 0.85 });
+
+          // 나무 밑 그늘에 실제 비율의 야생 버섯 군락 (높이 15~22cm)
+          if (i % 3 === 0) {
+            const mushGroup = new THREE.Group();
+            const stemMat = new THREE.MeshStandardMaterial({ color: 0xe7dfd3, roughness: 0.85 });
+            const capMat = new THREE.MeshStandardMaterial({ color: i % 6 === 0 ? 0xa8432a : 0x8b6239, roughness: 0.72 });
+            for (let m = 0; m < 3; m++) {
+              const ms = 0.7 + Math.random() * 0.6;
+              const mx = wx + (Math.random() - 0.5) * 2.2;
+              const mz = wz + (Math.random() - 0.5) * 2.2;
+              const my = getHeightAtWorld(mx, mz);
+              const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.022 * ms, 0.032 * ms, 0.14 * ms, 8), stemMat);
+              stem.position.set(mx, my + 0.07 * ms, mz);
+              const cap = new THREE.Mesh(new THREE.SphereGeometry(0.08 * ms, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.52), capMat);
+              cap.position.set(mx, my + 0.13 * ms, mz);
+              cap.scale.y = 0.65;
+              mushGroup.add(stem, cap);
+            }
+            scene.add(mushGroup);
+          }
+
+          // 주변 열매 덤불 (실제 야생 베리/열매 6~8cm)
+          if (i % 4 === 1) {
+            const berryMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.35 });
+            for (let b = 0; b < 5; b++) {
+              const bx = wx + (Math.random() - 0.5) * 3.0;
+              const bz = wz + (Math.random() - 0.5) * 3.0;
+              const by = getHeightAtWorld(bx, bz);
+              const berry = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), berryMat);
+              berry.position.set(bx, by + 0.35 + Math.random() * 0.35, bz);
+              scene.add(berry);
+            }
+          }
         }
       }
+
+      // 얕은 바다 물속을 헤엄치는 물고기 떼
+      const fishMat1 = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.25, metalness: 0.55 });
+      const fishMat2 = new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.35, metalness: 0.2 });
+      for (let f = 0; f < 36; f++) {
+        const ang = Math.random() * Math.PI * 2;
+        const dist = 25 + Math.random() * 240;
+        const fx = originW.x + Math.cos(ang) * dist;
+        const fz = originW.z + Math.sin(ang) * dist;
+        if (getHeightAtWorld(fx, fz) < -0.5) {
+          const fg = new THREE.Group();
+          const fMat = f % 4 === 0 ? fishMat2 : fishMat1;
+          const body = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), fMat);
+          body.scale.set(0.55, 0.75, 1.9);
+          const tail = new THREE.Mesh(new THREE.ConeGeometry(0.10, 0.18, 4), fMat);
+          tail.rotation.x = Math.PI / 2;
+          tail.position.z = -0.30;
+          fg.add(body, tail);
+          fg.position.set(fx, -0.35 - Math.random() * 0.4, fz);
+          scene.add(fg);
+          fishes.push({ mesh: fg, tail, cx: fx, cz: fz, rad: 3 + Math.random() * 6, ang: Math.random() * 6.28, spd: 0.015 + Math.random() * 0.02 });
+        }
+      }
+
+      // 산짐승: 호랑이 2마리 & 사슴 4마리 (실제 체형 비율 + 자유 배회)
+      function buildAnimal(kind) {
+        const g = new THREE.Group();
+        if (kind === 'tiger') {
+          const fur = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.85 });
+          const belly = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.85 });
+          const stripe = new THREE.MeshStandardMaterial({ color: 0x1c1917, roughness: 0.9 });
+          const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.75, 8, 12), fur);
+          body.rotation.x = Math.PI / 2; body.position.y = 0.65; body.castShadow = true;
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.20, 12, 12), fur);
+          head.position.set(0, 0.78, 0.58); head.scale.set(1.0, 0.92, 1.1); head.castShadow = true;
+          const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.10, 10, 10), belly);
+          muzzle.position.set(0, 0.72, 0.75);
+          const earL = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.09, 6), fur); earL.position.set(-0.12, 0.96, 0.54);
+          const earR = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.09, 6), fur); earR.position.set(0.12, 0.96, 0.54);
+          const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, 0.55, 6, 8), fur);
+          tail.position.set(0, 0.62, -0.68); tail.rotation.x = -0.9;
+          for (let s = -2; s <= 2; s++) {
+            const st = new THREE.Mesh(new THREE.TorusGeometry(0.235, 0.018, 6, 12), stripe);
+            st.position.set(0, 0.65, s * 0.14);
+            g.add(st);
+          }
+          const legs = [];
+          [[-0.14, 0.32], [0.14, 0.32], [-0.14, -0.32], [0.14, -0.32]].forEach(([lx, lz]) => {
+            const lg = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.42, 6, 8), fur);
+            lg.position.set(lx, 0.32, lz); lg.castShadow = true;
+            g.add(lg); legs.push(lg);
+          });
+          g.add(body, head, muzzle, earL, earR, tail);
+          return { root: g, legs };
+        } else {
+          const fur = new THREE.MeshStandardMaterial({ color: 0x8b5a2b, roughness: 0.86 });
+          const horn = new THREE.MeshStandardMaterial({ color: 0x452c16, roughness: 0.9 });
+          const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.20, 0.65, 8, 12), fur);
+          body.rotation.x = Math.PI / 2; body.position.y = 0.75; body.castShadow = true;
+          const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.11, 0.42, 8), fur);
+          neck.position.set(0, 0.98, 0.36); neck.rotation.x = 0.35;
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 10), fur);
+          head.position.set(0, 1.18, 0.48); head.scale.set(0.85, 0.9, 1.35);
+          const antL = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.28, 5), horn); antL.position.set(-0.07, 1.34, 0.44); antL.rotation.z = 0.25;
+          const antR = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.28, 5), horn); antR.position.set(0.07, 1.34, 0.44); antR.rotation.z = -0.25;
+          const legs = [];
+          [[-0.12, 0.28], [0.12, 0.28], [-0.12, -0.28], [0.12, -0.28]].forEach(([lx, lz]) => {
+            const lg = new THREE.Mesh(new THREE.CapsuleGeometry(0.042, 0.56, 6, 8), fur);
+            lg.position.set(lx, 0.36, lz); lg.castShadow = true;
+            g.add(lg); legs.push(lg);
+          });
+          g.add(body, neck, head, antL, antR);
+          return { root: g, legs };
+        }
+      }
+
+      const animalSpecs = [
+        ['tiger', 18, -12], ['tiger', -26, 22],
+        ['deer', 10, 14], ['deer', -15, -18], ['deer', 28, 8], ['deer', -8, 25]
+      ];
+      animalSpecs.forEach(([kind, ox, oz]) => {
+        const ax = originW.x + ox, az = originW.z + oz;
+        if (getHeightAtWorld(ax, az) > 0.6) {
+          const anim = buildAnimal(kind);
+          scene.add(anim.root);
+          wildlife.push({
+            kind, x: ax, z: az, vx: 0, vz: 0, angle: Math.random() * 6.28,
+            phase: Math.random() * 10, timer: 0, mesh: anim
+          });
+        }
+      });
 
       // 바람에 날리는 풀씨/공기 입자
       const pGeo = new THREE.BufferGeometry();
@@ -1038,6 +1164,55 @@
         if (waterMesh && waterMesh.material.bumpMap) {
           waterMesh.material.bumpMap.offset.x += 0.0008;
           waterMesh.material.bumpMap.offset.y += 0.0005;
+        }
+
+        // 물고기 떼 유영
+        for (const f of fishes) {
+          f.ang += f.spd;
+          const fx = f.cx + Math.cos(f.ang) * f.rad;
+          const fz = f.cz + Math.sin(f.ang) * f.rad;
+          f.mesh.position.x = fx;
+          f.mesh.position.z = fz;
+          f.mesh.rotation.y = -f.ang;
+          f.tail.rotation.y = Math.sin(tick * 0.25 + f.ang) * 0.45;
+        }
+
+        // 호랑이·사슴 산짐승 자유 배회
+        for (const w of wildlife) {
+          if (w.timer <= 0) {
+            w.timer = 120 + Math.floor(Math.random() * 200);
+            const rest = Math.random() < 0.25;
+            if (rest) { w.vx = 0; w.vz = 0; }
+            else {
+              const ang = w.angle + (Math.random() - 0.5) * 1.8;
+              const spd = w.kind === 'tiger' ? 0.055 : 0.048;
+              w.vx = Math.sin(ang) * spd; w.vz = Math.cos(ang) * spd;
+            }
+          }
+          w.timer--;
+          const nx = w.x + w.vx, nz = w.z + w.vz;
+          const nh = getHeightAtWorld(nx, nz);
+          if (nh > 0.5) { w.x = nx; w.z = nz; }
+          else { w.vx *= -1; w.vz *= -1; }
+          w.mesh.root.position.set(w.x, getHeightAtWorld(w.x, w.z), w.z);
+          const wspd = Math.hypot(w.vx, w.vz);
+          if (wspd > 0.005) {
+            w.angle = Math.atan2(w.vx, w.vz);
+            w.mesh.root.rotation.y = w.angle;
+            w.phase += wspd * 2.5;
+            const sw = Math.sin(w.phase) * 0.5;
+            w.mesh.legs[0].rotation.x = sw; w.mesh.legs[1].rotation.x = -sw;
+            w.mesh.legs[2].rotation.x = -sw; w.mesh.legs[3].rotation.x = sw;
+          }
+          // 호랑이를 가까이서 본 사람이 경고 소리 내기
+          if (w.kind === 'tiger') {
+            for (const a of agents) {
+              if (Math.hypot(a.x - w.x, a.z - w.z) < 8.5 && a.shoutTimer <= 0) {
+                a.shout = '우-아!! (저기 호랑이다, 조심해!)';
+                a.shoutTimer = 180;
+              }
+            }
+          }
         }
 
         // 비 파티클 등 개입 이펙트
