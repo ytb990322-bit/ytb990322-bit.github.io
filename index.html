@@ -753,8 +753,8 @@
       const grassInst = new THREE.InstancedMesh(grassTuftGeo, grassBladeMat, GRASS_COUNT);
       const dummy = new THREE.Object3D();
       // 전 세계 대륙 전체(아프리카·유럽·인도·중국·한국·일본·미국 포함)에 미리 숲·풀·돌멩이·바위 생성
-      const worldHalfW = (cols * WORLD_SCALE) * 0.48;
-      const worldHalfH = (rows * WORLD_SCALE) * 0.48;
+      const worldHalfW = (world.meta.width * WORLD_SCALE) * 0.48;
+      const worldHalfH = (world.meta.height * WORLD_SCALE) * 0.48;
       let gIdx = 0;
       for (let g = 0; g < 1800 && gIdx < GRASS_COUNT - 1; g++) {
         // 전반부는 아란·리나 주변, 후반부는 전 세계 육지 전체에 미리 분포
