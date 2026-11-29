@@ -3,186 +3,104 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>🌍 살아있는 가상 지구 3D | Virtual Earth Live</title>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <title>🌍 살아있는 가상 지구 2D | 자유의지 관찰소</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background: #040810;
-      color: #f1f5f9;
-      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans KR", "Segoe UI", sans-serif;
-      overflow-x: hidden;
+      background: #060913;
+      color: #e2e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      line-height: 1.5;
     }
     .topbar {
       display: flex;
       justify-content: space-between;
       align-items: center;
       padding: 12px 18px;
-      background: rgba(7, 12, 22, 0.94);
+      background: rgba(11, 18, 32, 0.96);
       border-bottom: 1px solid #1e293b;
       position: sticky;
       top: 0;
-      z-index: 20;
+      z-index: 30;
       flex-wrap: wrap;
       gap: 10px;
     }
     .brand { display: flex; align-items: center; gap: 10px; }
-    .brand h1 { font-size: 1.08rem; font-weight: 800; letter-spacing: -0.02em; }
     .live-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: rgba(34, 197, 94, 0.14);
-      border: 1px solid rgba(34, 197, 94, 0.4);
-      color: #4ade80;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 700;
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #064e3b; color: #34d399;
+      padding: 4px 10px; border-radius: 999px;
+      font-size: 0.74rem; font-weight: 700;
     }
-    .live-dot {
-      width: 7px; height: 7px; border-radius: 50%;
-      background: #4ade80;
-      animation: pulse 1.5s infinite;
-    }
-    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
-    .hud-right { display: flex; gap: 10px; align-items: center; font-size: 0.84rem; color: #cbd5e1; flex-wrap: wrap; }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #10b981; animation: pulse 1.4s infinite; }
+    @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.35; } }
+    h1 { font-size: 1.05rem; font-weight: 700; color: #f8fafc; }
+    .hud-right { display: flex; gap: 8px; flex-wrap: wrap; }
     .hud-chip {
-      background: #0f172a;
-      border: 1px solid #1e293b;
-      padding: 5px 11px;
-      border-radius: 8px;
+      background: #111827; border: 1px solid #1e293b;
+      padding: 5px 10px; border-radius: 9px;
+      font-size: 0.8rem; color: #cbd5e1;
     }
-    .world-stage {
-      position: relative;
-      width: 100%;
-      max-width: 1280px;
-      margin: 14px auto;
-      padding: 0 12px;
-    }
+    .world-stage { max-width: 1280px; margin: 14px auto; padding: 0 14px; }
     .canvas-frame {
-      position: relative;
-      border-radius: 16px;
-      overflow: hidden;
-      border: 1px solid #1e293b;
-      box-shadow: 0 20px 60px rgba(0,0,0,0.65);
-      background: #061828;
-      height: 540px;
+      position: relative; width: 100%; height: 68vh; min-height: 460px; max-height: 760px;
+      border-radius: 16px; overflow: hidden; border: 1px solid #1e293b;
+      background: #0b1220; box-shadow: 0 20px 50px rgba(0,0,0,0.65);
     }
-    @media (max-width: 768px) { .canvas-frame { height: 380px; } }
-    #glMount {
-      width: 100%;
-      height: 100%;
-      cursor: grab;
-      touch-action: none;
-    }
-    #glMount:active { cursor: grabbing; }
+    #world2d { width: 100%; height: 100%; display: block; cursor: grab; }
+    #world2d:active { cursor: grabbing; }
     .overlay-hud {
-      position: absolute;
-      top: 12px;
-      left: 12px;
-      background: rgba(6, 12, 22, 0.78);
-      backdrop-filter: blur(6px);
-      border: 1px solid rgba(148, 163, 184, 0.22);
-      border-radius: 10px;
-      padding: 8px 12px;
-      font-size: 0.8rem;
-      pointer-events: none;
-      z-index: 10;
+      position: absolute; top: 12px; left: 12px;
+      background: rgba(6, 9, 19, 0.76); backdrop-filter: blur(6px);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 10px; padding: 6px 12px; font-size: 0.78rem; color: #e2e8f0;
+      pointer-events: none; z-index: 10;
     }
-    .dpad-hud {
-      position: absolute; bottom: 18px; right: 16px; z-index: 12;
-      display: none; grid-template-columns: repeat(3, 42px); gap: 5px;
-      background: rgba(15, 23, 42, 0.65); padding: 8px; border-radius: 14px;
-      border: 1px solid rgba(255,255,255,0.14); backdrop-filter: blur(6px);
-      user-select: none;
-    }
-    .dpad-btn {
-      width: 42px; height: 42px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.18);
-      background: rgba(30, 41, 59, 0.85); color: #f8fafc; font-size: 1rem;
-      display: flex; align-items: center; justify-content: center; cursor: pointer;
-      touch-action: none;
-    }
-    .dpad-btn:active { background: #2563eb; }
     .subtitle-hud {
-      position: absolute;
-      bottom: 14px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(6, 12, 22, 0.84);
-      backdrop-filter: blur(6px);
-      border: 1px solid rgba(251, 191, 36, 0.45);
-      color: #fef3c7;
-      border-radius: 10px;
-      padding: 7px 14px;
-      font-size: 0.84rem;
-      max-width: 90%;
-      text-align: center;
-      pointer-events: none;
-      z-index: 10;
+      position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+      background: rgba(6, 9, 19, 0.86); backdrop-filter: blur(6px);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 10px; padding: 7px 14px; font-size: 0.83rem; color: #f8fafc;
+      max-width: 90%; text-align: center; pointer-events: none; z-index: 10;
     }
     .person-card {
-      position: absolute;
-      bottom: 12px;
-      left: 12px;
-      background: rgba(15, 23, 42, 0.78);
-      backdrop-filter: blur(6px);
-      border: 1px solid rgba(56, 189, 248, 0.55);
-      border-radius: 10px;
-      padding: 8px 11px;
-      font-size: 0.74rem;
-      max-width: 245px;
-      display: none;
-      z-index: 15;
+      position: absolute; bottom: 12px; left: 12px;
+      background: rgba(15, 23, 42, 0.84); backdrop-filter: blur(6px);
+      border: 1px solid rgba(56, 189, 248, 0.55); border-radius: 10px;
+      padding: 8px 11px; font-size: 0.74rem; max-width: 245px;
+      display: none; z-index: 15;
     }
     @media (max-width: 768px) {
       .person-card { position: static; max-width: 100%; margin-top: 10px; }
     }
-    .person-card strong { color: #38bdf8; }
     .controls-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 12px;
-      background: #0b1220;
-      border: 1px solid #1e293b;
-      border-radius: 12px;
-      padding: 10px 14px;
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 10px; margin-top: 12px;
+      background: #0b1220; border: 1px solid #1e293b; border-radius: 12px; padding: 10px 14px;
     }
     .btn {
-      background: #1e293b;
-      color: #f8fafc;
-      border: 1px solid #334155;
-      padding: 6px 12px;
-      border-radius: 8px;
-      font-size: 0.82rem;
-      font-weight: 600;
-      cursor: pointer;
+      background: #1e293b; color: #e2e8f0; border: 1px solid #334155;
+      padding: 6px 11px; border-radius: 8px; cursor: pointer;
+      font-size: 0.81rem; font-weight: 600; transition: all 0.15s;
     }
-    .btn.active { background: #0284c7; border-color: #38bdf8; }
-    .log-strip {
-      max-width: 1280px;
-      margin: 0 auto 24px;
-      padding: 0 12px;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 14px;
+    .btn:hover { background: #334155; }
+    .btn.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    .info-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; padding-bottom: 30px;
     }
-    @media (max-width: 800px) { .log-strip { grid-template-columns: 1fr; } }
+    @media (max-width: 860px) { .info-grid { grid-template-columns: 1fr; } }
     .card {
-      background: #0b1220;
-      border: 1px solid #1e293b;
-      border-radius: 14px;
-      padding: 14px 16px;
+      background: #0b1220; border: 1px solid #1e293b; border-radius: 14px; padding: 14px;
     }
-    .card h2 { font-size: 0.95rem; margin-bottom: 10px; color: #f8fafc; }
+    .card h2 { font-size: 0.94rem; color: #94a3b8; margin-bottom: 10px; }
+    .person-item {
+      padding: 9px 11px; border-radius: 10px; border: 1px solid #1e293b;
+      margin-bottom: 8px; cursor: pointer; transition: background 0.15s; font-size: 0.84rem;
+    }
+    .person-item:hover { background: #111827; border-color: #38bdf8; }
+    .person-item.selected { background: #0f172a; border-color: #38bdf8; }
     .log-item {
-      font-size: 0.84rem;
-      color: #cbd5e1;
-      padding: 7px 0;
-      border-bottom: 1px solid rgba(30,41,59,0.6);
+      padding: 7px 0; border-bottom: 1px solid rgba(30,41,59,0.6); font-size: 0.83rem;
     }
     .log-item:last-child { border-bottom: none; }
     .tag { color: #fbbf24; font-weight: 700; margin-right: 6px; }
@@ -191,8 +109,8 @@
 <body>
   <div class="topbar">
     <div class="brand">
-      <span class="live-pill"><span class="live-dot"></span>LIVE 3D EARTH</span>
-      <h1>🌍 가상 지구 1:1 관찰소</h1>
+      <span class="live-pill"><span class="live-dot"></span>LIVE 2D EARTH</span>
+      <h1>🌍 가상 지구 2D 자유의지 관찰소</h1>
     </div>
     <div class="hud-right">
       <div class="hud-chip" id="clockChip">📅 DAY 1 · 1년 1일차 (24H)</div>
@@ -203,224 +121,610 @@
 
   <div class="world-stage">
     <div class="canvas-frame">
-      <div id="glMount"></div>
-      <div class="overlay-hud" id="hudOverlay">
-        👁️ 1인칭 시점 · 화면을 드래그하면 사방을 둘러볼 수 있어요!
-      </div>
+      <canvas id="world2d"></canvas>
+      <div class="overlay-hud" id="hudOverlay">🎯 #1 아란 추적 중 · 화면을 드래그해 둘러보거나 인물을 클릭하세요</div>
       <div class="subtitle-hud" id="subtitleHud">💭 불러오는 중...</div>
-      <div class="dpad-hud" id="dpadHud">
-        <button class="dpad-btn" data-dir="up" title="위로/공중">🔼</button>
-        <button class="dpad-btn" data-dir="fwd" title="앞으로 (W)">▲</button>
-        <button class="dpad-btn" data-dir="down" title="아래로/지상">🔽</button>
-        <button class="dpad-btn" data-dir="left" title="왼쪽 (A)">◀</button>
-        <button class="dpad-btn" data-dir="back" title="뒤로 (S)">▼</button>
-        <button class="dpad-btn" data-dir="right" title="오른쪽 (D)">▶</button>
-      </div>
       <div class="person-card" id="personCard"></div>
     </div>
 
     <div class="controls-bar">
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-        <button class="btn active" id="toggleAnim">⏸ 세상 일시정지</button>
-        <button class="btn active" id="povBtn">👁️ 1인칭 시점</button>
-        <button class="btn" id="followBtn">🎥 위에서 따라가기</button>
-        <button class="btn" id="freeBtn">🧭 자유 탐험</button>
-        <button class="btn" id="skyBtn">🦅 하늘에서 보기</button>
+        <button class="btn active" id="toggleAnim">⏸ 일시정지</button>
+        <button class="btn active" id="followBtn">🎯 인물 따라가기</button>
+        <button class="btn" id="overviewBtn">🗺️ 대륙 전체 보기</button>
+        <button class="btn" onclick="jumpTime(100)" style="background:#059669;border-color:#10b981;">⏭ +100년</button>
+        <button class="btn" onclick="jumpTime(1000)" style="background:#7c3aed;border-color:#a78bfa;">⏩ +1000년</button>
       </div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-        <span style="font-size:0.78rem;color:#94a3b8;margin-right:2px;">🌍 대륙 탐험:</span>
-        <button class="btn" onclick="jumpRegion('africa')">아프리카</button>
-        <button class="btn" onclick="jumpRegion('europe')">유럽</button>
-        <button class="btn" onclick="jumpRegion('india')">인도</button>
-        <button class="btn" onclick="jumpRegion('china')">중국</button>
-        <button class="btn" onclick="jumpRegion('korea')">한국</button>
-        <button class="btn" onclick="jumpRegion('japan')">일본</button>
-        <button class="btn" onclick="jumpRegion('usa')">미국</button>
-      </div>
-      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-        <span style="font-size:0.78rem;color:#94a3b8;margin-right:2px;">✨ 세상 개입:</span>
-        <button class="btn" id="actFood" onclick="dropEffect('food')">🍎 먹이</button>
-        <button class="btn" id="actFire" onclick="dropEffect('fire')">🔥 불씨</button>
-        <button class="btn" id="actRain" onclick="dropEffect('rain')">🌧️ 단비</button>
-        <button class="btn" id="actBolt" onclick="dropEffect('bolt')">⚡ 벼락</button>
+        <span style="font-size:0.78rem;color:#94a3b8;margin-right:2px;">✨ 관찰자 개입:</span>
+        <button class="btn" onclick="dropEffect('food')">🍎 먹이</button>
+        <button class="btn" onclick="dropEffect('fire')">🔥 불씨</button>
+        <button class="btn" onclick="dropEffect('rain')">🌧️ 단비</button>
+        <button class="btn" onclick="dropEffect('lightning')">⚡ 벼락</button>
       </div>
     </div>
-  </div>
 
-  <div class="log-strip">
-    <div class="card">
-      <h2>📓 오늘의 개인 일상 (클릭하면 시점 전환)</h2>
-      <div id="peopleFeed" style="max-height:280px;overflow-y:auto;"></div>
-    </div>
-    <div class="card">
-      <h2>📜 지구 관찰 일지 & 사건</h2>
-      <div id="dailyLogs"></div>
-      <div id="eventsList" style="margin-top:8px;"></div>
+    <div class="info-grid">
+      <div class="card">
+        <h2>📓 원시 인류 2명 상태 (클릭하면 시점 전환)</h2>
+        <div id="peopleFeed"></div>
+      </div>
+      <div class="card">
+        <h2>📜 자유의지 관찰 일지 & 사건</h2>
+        <div id="dailyLogs"></div>
+        <div id="eventsList" style="margin-top:8px;"></div>
+      </div>
     </div>
   </div>
 
   <script>
+    const canvas = document.getElementById('world2d');
+    const ctx = canvas.getContext('2d');
     let world = null;
-    const simState = { turn: 1, pop: 428, temp: -2.6, tech: 0.6, stability: 52, conflict: 27, trade: 12 };
-    window.advanceTurn = function() {
-      simState.turn += 1;
-      simState.temp = +(simState.temp + 0.15).toFixed(2);
-      simState.pop += Math.floor(6 + Math.random() * 6);
-      simState.tech = +(simState.tech + 0.1).toFixed(1);
-      simState.conflict = Math.min(95, simState.conflict + Math.floor(1 + Math.random() * 4));
-      simState.trade = Math.min(90, simState.trade + 2);
-      const yr = `BCE ${9990 - (simState.turn - 1) * 10}`;
-      document.getElementById('clockChip').textContent = `⏳ ${yr} · ${simState.turn}턴`;
-      document.getElementById('popChip').textContent = `👥 세계 ${simState.pop}만 · 4대 세력`;
-      document.getElementById('teloChip').textContent = `🌡️ ${simState.temp.toFixed(1)}°C · 기술 ${simState.tech.toFixed(1)} · 갈등 ${simState.conflict}`;
-      const dl = document.getElementById('dailyLogs');
-      const ev = document.getElementById('eventsList');
-      if (dl) dl.insertAdjacentHTML('afterbegin', `<div class="log-item"><span class="tag">[${yr} · ${simState.turn}턴]</span>인구 ${simState.pop}만 · 기온 ${simState.temp.toFixed(1)}°C · 기술 ${simState.tech.toFixed(1)} · 갈등 ${simState.conflict}</div>`);
-      const turnEvents = [
-        '나투프 저장 구덩이 확장 및 내륙 유목민과 국경 투창전 발생',
-        '유라시아 초원 매머드 협동 사냥 확산, 검치호 습격 방어용 장창 개량',
-        '아메리카 타루 무리 50명대 부족 연합 결성, 흑요석 교역 시작',
-        '동아시아 황하·장강 상류 정착지 확대, 야생 벼 파종 실험 개시'
-      ];
-      const msg = turnEvents[(simState.turn - 2) % turnEvents.length];
-      if (ev) ev.insertAdjacentHTML('afterbegin', `<div class="log-item"><span class="tag">[${yr}]</span>${msg}</div>`);
-      if (agents.length > 0) {
-        agents.forEach(ag => {
-          ag.age = (ag.age || 10) + 10;
-          ag.telo = Math.max(5, +((ag.telo || 75) - 6.5).toFixed(1));
-          if (ag.name === '카야') {
-            ag.thought = ag.age === 20 ? '스무 살이 됐다. 이제 내가 무리의 선두 사냥꾼이야.' : (ag.age === 30 ? '서른 살. 타루 할아버지가 남긴 불씨를 이제 내 아이들이 잇는다.' : `${ag.age}세, 대평원의 변화 속에서 살아남는 법을 익히고 있다.`);
-          } else if (ag.name === '타루' && ag.age >= 68) {
-            ag.mood = '🕯️ 전설';
-            ag.energy = 0;
-            ag.thought = '카야에게 투창기와 불씨를 모두 물려주고 눈을 감았다.';
-          }
-        });
-        agents[0].shout = `카-루! (${yr}, 새로운 10년이 지나고 있어!)`;
-        agents[0].shoutTimer = 180;
-        if (typeof renderPeopleList === 'function') renderPeopleList();
-        if (typeof showPersonCard === 'function' && focusedAgentId) showPersonCard(focusedAgentId);
-      }
-    };
-    let agents = [];
-    let animRunning = true;
-    let camMode = 'pov'; // 'pov', 'follow', 'free', 'sky'
-    let selectedAgent = null;
+    let running = true;
+    let followMode = true;
+    let focusedId = 1;
     let tick = 0;
-    let lastChatTick = -999;
-    const freeCam = { x: 0, z: 0, flyOffset: 0, initialized: false };
-    const moveKeys = { fwd: false, back: false, left: false, right: false, up: false, down: false };
+    let simYear = 1; // 1년차 -> 100년, 200년 ... -> 2026년(12026년)
+    let nextId = 3;
+    let breedCd = 200;
+    const settlements = []; // 번식·시간 흐름에 따라 자손들이 스스로 세우는 움집/마을/도시
 
-    const PAIR_DIALOGUES = [
-      ['카-루! (저기... 짐승!)', '하-온! (배고파... 잡자!)'],
-      ['우-리... (바람... 차갑다.)', '아-루~ (불... 불 옆!)'],
-      ['타-아! (나무 열매... 단맛!)', '하-온~ (먹자... 더!)'],
-      ['카-루~ (물속... 움직이는 것!)', '우-리! (돌... 창으로!)']
-    ];
+    // 2D 월드 좌표계 (1200 x 800 가상 지도)
+    const MAP_W = 1200, MAP_H = 800;
+    let cam = { x: 600, y: 400, zoom: 1.55 };
+    let dragging = false, lastPt = { x: 0, y: 0 };
 
-    // 3D 시선 오프셋 (마우스/터치 드래그로 둘러보기)
-    let lookYawOffset = 0;
-    let lookPitch = 0.04;
-    let isDragging = false;
-    let lastX = 0, lastY = 0;
+    const trees = [], rocks = [], berries = [], fires = [], rainDrops = [], flashes = [];
+    const animals = [];
+    const agents = [];
 
-    // Three.js 객체
-    let scene, camera, renderer, waterMesh, sunLight, fireLight;
-    let fireParticles = [];
-    let weatherParticles = [];
-    let worldEffects = [];
-    let clouds = [];
-    let obstacles = []; // 나무·바위·모닥불 충돌 영역 {x, z, r}
-    let windTargets = []; // 바람에 흔들리는 나무·수풀 그룹
-    let windPollen = null; // 바람에 날리는 풀씨·공기 입자
-    let wildlife = []; // 호랑이·사슴 등 산짐승
-    let fishes = []; // 바다 속 물고기 떼
-
-    const WORLD_SCALE = 52; // 현실 지구 비율 (사람 1.7m 기준 1셀 = 52m, 전체 수 km 대륙+바다)
-    const WATER_LEVEL = 0.0;
-
-    // 절차적 2D 노이즈 (산맥·능선·바위 디테일)
-    function hash2(x, y) {
-      const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
-      return n - Math.floor(n);
-    }
-    function smoothNoise(x, y) {
-      const ix = Math.floor(x), iy = Math.floor(y);
-      const fx = x - ix, fy = y - iy;
-      const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
-      const a = hash2(ix, iy), b = hash2(ix + 1, iy);
-      const c = hash2(ix, iy + 1), d = hash2(ix + 1, iy + 1);
-      return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
-    }
-    function fbm(x, y) {
-      let v = 0, amp = 0.5;
-      for (let i = 0; i < 4; i++) {
-        v += amp * smoothNoise(x, y);
-        x *= 2.05; y *= 2.05; amp *= 0.48;
-      }
-      return v;
+    function terrainHeight(x, y) {
+      // 대륙 중심부(육지), 외곽(바다), 강줄기(중앙 우측 사선)
+      const dx = (x - MAP_W * 0.5) / (MAP_W * 0.45);
+      const dy = (y - MAP_H * 0.5) / (MAP_H * 0.44);
+      const island = 1.0 - (dx * dx + dy * dy);
+      const river = Math.exp(-Math.pow((x - (620 + Math.sin(y * 0.012) * 70)) / 24, 2));
+      const hill = Math.sin(x * 0.015) * Math.cos(y * 0.014) * 0.25;
+      return island + hill - river * 0.72;
     }
 
-    // 실제 world.elevation 기반 연속 높이 함수 (gx: 0..W, gz: 0..H)
-    function getHeightGrid(gx, gz) {
-      if (!world || !world.elevation) return 0;
-      const H = world.meta.height, W = world.meta.width;
-      const r0 = Math.max(0, Math.min(H - 1, Math.floor(gz)));
-      const r1 = Math.max(0, Math.min(H - 1, r0 + 1));
-      const c0 = ((Math.floor(gx) % W) + W) % W;
-      const c1 = (c0 + 1) % W;
-      const fr = Math.max(0, Math.min(1, gz - r0));
-      const fc = gx - Math.floor(gx);
-
-      const e00 = world.elevation[r0][c0];
-      const e01 = world.elevation[r0][c1];
-      const e10 = world.elevation[r1][c0];
-      const e11 = world.elevation[r1][c1];
-      const baseElev = (e00 * (1 - fc) + e01 * fc) * (1 - fr) + (e10 * (1 - fc) + e11 * fc) * fr;
-
-      // 산맥·언덕·바위 기복 추가 (현실 스케일: 산맥 최대 160m+)
-      const ridge = Math.pow(Math.max(0, fbm(gx * 0.25, gz * 0.25) - 0.30), 1.55) * 145.0;
-      const detail = (fbm(gx * 0.9, gz * 0.9) - 0.5) * 4.5;
-      if (baseElev <= 0.05) {
-        return (baseElev - 0.05) * 28.0 - 0.6;
-      }
-      const [or, oc] = world.meta.origin;
-      const distOrigin = Math.hypot(gx - oc, gz - or);
-      const mountainBoost = Math.min(1.0, Math.max(0.06, (distOrigin - 0.8) * 0.32));
-      let h = (baseElev - 0.05) * 22.0 + ridge * mountainBoost + detail;
-      // 산맥 사이를 따라 흐르는 자연 V자 계곡(시냇물 골짜기)
-      const valleyLine = Math.abs((gx - oc - 0.35) - Math.sin((gz - or) * 1.4) * 0.25);
-      if (valleyLine < 0.38 && gz < or + 1.2) {
-        const carve = Math.cos((valleyLine / 0.38) * (Math.PI / 2)) * 4.5;
-        h -= carve;
-      }
-      if (h > 1.2) {
-        // 내륙 산속 호수 분지 (발원지 인근)
-        const lakeDx = gx - (oc - 0.85);
-        const lakeDz = gz - (or - 0.75);
-        const lakeDist = Math.hypot(lakeDx, lakeDz * 1.25);
-        if (lakeDist < 0.72) {
-          h = Math.min(h, -2.6 + (lakeDist / 0.72) * 2.2);
+    function initWorldObjects() {
+      trees.length = 0; rocks.length = 0; berries.length = 0; animals.length = 0;
+      for (let i = 0; i < 110; i++) {
+        const tx = 140 + Math.random() * (MAP_W - 280);
+        const ty = 110 + Math.random() * (MAP_H - 220);
+        if (terrainHeight(tx, ty) > 0.22) {
+          trees.push({ x: tx, y: ty, r: 10 + Math.random() * 10 });
         }
       }
-      return h;
+      for (let i = 0; i < 28; i++) {
+        const rx = 160 + Math.random() * (MAP_W - 320);
+        const ry = 130 + Math.random() * (MAP_H - 260);
+        if (terrainHeight(rx, ry) > 0.25) {
+          rocks.push({ x: rx, y: ry, r: 8 + Math.random() * 9 });
+        }
+      }
+      for (let i = 0; i < 32; i++) {
+        const bx = 200 + Math.random() * (MAP_W - 400);
+        const by = 160 + Math.random() * (MAP_H - 320);
+        if (terrainHeight(bx, by) > 0.20) berries.push({ x: bx, y: by, active: true });
+      }
+      // 동굴 2곳
+      rocks.push({ x: 520, y: 310, r: 22, isCave: true });
+      rocks.push({ x: 740, y: 490, r: 24, isCave: true });
+
+      const specs = [
+        { kind: 'tiger', emoji: '🐯', count: 2, spd: 1.55, pred: true, hp: 100 },
+        { kind: 'snake', emoji: '🐍', count: 3, spd: 1.05, pred: true, hp: 45 },
+        { kind: 'mammoth', emoji: '🦣', count: 2, spd: 0.75, pred: false, hp: 200 },
+        { kind: 'deer', emoji: '🦌', count: 6, spd: 1.45, pred: false, hp: 35 },
+        { kind: 'rabbit', emoji: '🐇', count: 8, spd: 1.3, pred: false, hp: 15 }
+      ];
+      specs.forEach(s => {
+        for (let c = 0; c < s.count; c++) {
+          let ax = 260 + Math.random() * (MAP_W - 520);
+          let ay = 200 + Math.random() * (MAP_H - 400);
+          if (terrainHeight(ax, ay) < 0.2) { ax = 560; ay = 400; }
+          animals.push({
+            ...s, x: ax, y: ay, vx: 0, vy: 0, ang: Math.random() * 6.28,
+            timer: 0, dead: false, attackCd: 0
+          });
+        }
+      });
     }
 
-    function gridToWorld(gx, gz) {
-      const W = world.meta.width, H = world.meta.height;
-      return {
-        x: (gx - W / 2) * WORLD_SCALE,
-        z: (gz - H / 2) * WORLD_SCALE
-      };
+    function resize() {
+      const r = canvas.parentElement.getBoundingClientRect();
+      canvas.width = r.width * (window.devicePixelRatio || 1);
+      canvas.height = r.height * (window.devicePixelRatio || 1);
+      ctx.setTransform(window.devicePixelRatio || 1, 0, 0, window.devicePixelRatio || 1, 0, 0);
     }
-    function getHeightAtWorld(wx, wz) {
-      const W = world.meta.width, H = world.meta.height;
-      const gx = wx / WORLD_SCALE + W / 2;
-      const gz = wz / WORLD_SCALE + H / 2;
-      return getHeightGrid(gx, gz);
+
+    function updateSimulation() {
+      if (!running) return;
+      tick++;
+
+      // 1) 남녀 원시인류 2명 자유의지 AI
+      for (const a of agents) {
+        if (a.energy <= 0) {
+          a.vx = 0; a.vy = 0; a.mood = '💀 사망';
+          a.intent = '야생에서 숨을 거둠';
+          continue;
+        }
+        a.hunger = Math.min(100, a.hunger + 0.025);
+        if (a.shoutTimer > 0) a.shoutTimer--;
+
+        const threat = animals.find(w => !w.dead && w.pred && Math.hypot(w.x - a.x, w.y - a.y) < 95);
+        if (threat) {
+          const dist = Math.hypot(threat.x - a.x, threat.y - a.y);
+          const ang = Math.atan2(threat.y - a.y, threat.x - a.x);
+          if (a.energy > 45) {
+            a.mood = '⚔️ 맹수 대비';
+            a.intent = `${threat.kind === 'tiger' ? '호랑이' : '뱀'}과 대치·창 방어 중`;
+            a.thought = '물러서지 마! 창을 꽉 쥐자.';
+            if (dist > 22) {
+              a.vx = Math.cos(ang) * 0.9; a.vy = Math.sin(ang) * 0.9;
+            } else {
+              a.vx = -Math.cos(ang) * 0.4; a.vy = -Math.sin(ang) * 0.4;
+              if (tick % 35 === 0) {
+                threat.hp -= 28;
+                a.shout = '우-아!! (창으로 찔렀다!)'; a.shoutTimer = 100;
+                if (threat.hp <= 0) {
+                  threat.dead = true;
+                  a.mood = '🛡️ 맹수 처치'; a.thought = '살아남았다... 휴.';
+                }
+              }
+            }
+          } else {
+            a.mood = '🏃 긴급 도피';
+            a.intent = '부상 상태에서 안전한 곳으로 피신';
+            a.thought = '위험해! 도망가야 해!';
+            a.vx = -Math.cos(ang) * 1.45; a.vy = -Math.sin(ang) * 1.45;
+          }
+        } else if (a.hunger > 55) {
+          // 열매 또는 사냥감 찾기
+          const nearBerry = berries.find(b => b.active && Math.hypot(b.x - a.x, b.y - a.y) < 160);
+          if (nearBerry) {
+            const ang = Math.atan2(nearBerry.y - a.y, nearBerry.x - a.x);
+            a.vx = Math.cos(ang) * 1.05; a.vy = Math.sin(ang) * 1.05;
+            a.mood = '🍓 열매 채집'; a.intent = '배고파서 야생 열매를 찾아 이동 중';
+            if (Math.hypot(nearBerry.x - a.x, nearBerry.y - a.y) < 14) {
+              nearBerry.active = false;
+              a.hunger = Math.max(10, a.hunger - 38);
+              a.energy = Math.min(100, a.energy + 12);
+              a.thought = '열매가 달다. 기운이 난다.';
+              a.shout = '타-아! (열매 찾았어!)'; a.shoutTimer = 100;
+              setTimeout(() => { nearBerry.active = true; }, 16000);
+            }
+          } else {
+            const prey = animals.find(w => !w.dead && !w.pred && w.kind !== 'mammoth' && Math.hypot(w.x - a.x, w.y - a.y) < 150);
+            if (prey) {
+              const ang = Math.atan2(prey.y - a.y, prey.x - a.x);
+              a.vx = Math.cos(ang) * 1.25; a.vy = Math.sin(ang) * 1.25;
+              a.mood = '🏹 사냥 추적'; a.intent = '허기를 채우려 사냥감을 쫓는 중';
+              if (Math.hypot(prey.x - a.x, prey.y - a.y) < 16) {
+                prey.dead = true;
+                a.hunger = 10; a.energy = Math.min(100, a.energy + 15);
+                a.thought = '잡았다! 오늘 밤은 배곯지 않겠어.';
+                a.shout = '카-루! (사냥 성공!)'; a.shoutTimer = 120;
+              }
+            }
+          }
+        } else {
+          if (a.timer <= 0) {
+            a.timer = 90 + Math.floor(Math.random() * 140);
+            const partner = agents.find(o => o.id !== a.id && o.energy > 0);
+            if (partner && Math.hypot(partner.x - a.x, partner.y - a.y) > 130 && Math.random() < 0.65) {
+              const ang = Math.atan2(partner.y - a.y, partner.x - a.x);
+              a.vx = Math.cos(ang) * 0.9; a.vy = Math.sin(ang) * 0.9;
+              a.mood = '🤝 동료 합류'; a.intent = `${partner.name} 곁으로 다가가는 중`;
+            } else if (Math.random() < 0.25) {
+              a.vx = 0; a.vy = 0; a.mood = '😌 휴식'; a.intent = '주변 바람 소리를 들으며 숨 고르는 중';
+            } else {
+              const ang = Math.random() * Math.PI * 2;
+              a.vx = Math.cos(ang) * 0.85; a.vy = Math.sin(ang) * 0.85;
+              a.mood = '🧭 자유 탐색'; a.intent = '자유의지로 미지의 땅을 살피는 중';
+            }
+          }
+          a.timer--;
+        }
+
+        const nx = a.x + a.vx, ny = a.y + a.vy;
+        if (terrainHeight(nx, ny) > 0.14) {
+          a.x = nx; a.y = ny;
+        } else {
+          a.vx *= -0.8; a.vy *= -0.8; a.timer = 0;
+        }
+        // 바위/나무 충돌 밀어내기
+        for (const rk of rocks) {
+          const d = Math.hypot(a.x - rk.x, a.y - rk.y);
+          if (d < rk.r + 9 && d > 0.1) {
+            a.x += ((a.x - rk.x) / d) * (rk.r + 9 - d);
+            a.y += ((a.y - rk.y) / d) * (rk.r + 9 - d);
+          }
+        }
+        // 발자국 기록
+        if (tick % 12 === 0 && (Math.abs(a.vx) > 0.1 || Math.abs(a.vy) > 0.1)) {
+          a.trail.push({ x: a.x, y: a.y });
+          if (a.trail.length > 26) a.trail.shift();
+        }
+      }
+
+      // 1-2) 자유의지 자연 번식: 건강한 남녀가 가까이 있고 허기가 적당할 때 자손 출산!
+      if (breedCd > 0) breedCd--;
+      if (breedCd <= 0 && agents.length < 40) {
+        const males = agents.filter(a => a.sex === 'M' && a.energy > 65 && a.hunger < 65 && a.age >= 16);
+        const females = agents.filter(a => a.sex === 'F' && a.energy > 65 && a.hunger < 65 && a.age >= 16);
+        for (const f of females) {
+          const m = males.find(x => Math.hypot(x.x - f.x, x.y - f.y) < 38);
+          if (m && Math.random() < 0.04) {
+            breedCd = 260;
+            const childSex = Math.random() < 0.5 ? 'M' : 'F';
+            const namesM = ['카야', '노아', '이든', '타루', '바르', '세오', '루안', '도하'];
+            const namesF = ['수아', '하라', '미아', '세나', '이레', '라온', '유나', '소이'];
+            const nm = childSex === 'M' ? namesM[nextId % namesM.length] : namesF[nextId % namesF.length];
+            const baby = {
+              id: nextId++, name: nm, sex: childSex, age: 1,
+              x: f.x + 12, y: f.y + 8, vx: 0, vy: 0, timer: 0,
+              telo: +((m.telo + f.telo) / 2 + 2).toFixed(1),
+              energy: 95, hunger: 20,
+              mood: '👶 새 생명 탄생',
+              intent: `${m.name}·${f.name} 사이에서 태어남`,
+              thought: '새로운 세상이 밝고 따뜻해.',
+              diary: [`${simYear}년차 출생`],
+              shout: `응애! (${nm} 탄생!)`, shoutTimer: 160, trail: []
+            };
+            agents.push(baby);
+            document.getElementById('eventsList').insertAdjacentHTML('afterbegin',
+              `<div class="log-item"><span class="tag">[${simYear}년차 · 출생]</span>${m.name}과 ${f.name} 사이에서 <strong>${nm}</strong> 탄생! (총 ${agents.length}명)</div>`);
+            updateHUD();
+            break;
+          }
+        }
+      }
+
+      // 2) 야생동물 AI (맹수 공격 + 모닥불 회피 + 초식동물 도망)
+      for (const w of animals) {
+        if (w.dead) continue;
+        if (w.attackCd > 0) w.attackCd--;
+        const nearHuman = agents.find(ag => ag.energy > 0 && Math.hypot(ag.x - w.x, ag.y - w.y) < (w.pred ? 140 : 85));
+        const nearFire = fires.find(f => Math.hypot(f.x - w.x, f.y - w.y) < 75);
+
+        if (w.pred && nearFire) {
+          const ang = Math.atan2(w.y - nearFire.y, w.x - nearFire.x);
+          w.vx = Math.cos(ang) * 1.4; w.vy = Math.sin(ang) * 1.4;
+        } else if (w.pred && nearHuman) {
+          const ang = Math.atan2(nearHuman.y - w.y, nearHuman.x - w.x);
+          w.vx = Math.cos(ang) * w.spd; w.vy = Math.sin(ang) * w.spd;
+          if (Math.hypot(nearHuman.x - w.x, nearHuman.y - w.y) < 16 && w.attackCd <= 0) {
+            w.attackCd = 50;
+            nearHuman.energy = Math.max(0, nearHuman.energy - (w.kind === 'tiger' ? 22 : 12));
+            nearHuman.mood = nearHuman.energy <= 0 ? '💀 사망' : '🩸 맹수 습격!';
+            nearHuman.shout = nearHuman.energy <= 0 ? '으-악...' : '악!! 물렸다!';
+            nearHuman.shoutTimer = 110;
+          }
+        } else if (!w.pred && nearHuman) {
+          const ang = Math.atan2(w.y - nearHuman.y, w.x - nearHuman.x);
+          w.vx = Math.cos(ang) * (w.spd * 1.15); w.vy = Math.sin(ang) * (w.spd * 1.15);
+        } else {
+          if (w.timer <= 0) {
+            w.timer = 80 + Math.floor(Math.random() * 140);
+            const ang = Math.random() * Math.PI * 2;
+            w.vx = Math.cos(ang) * (w.spd * 0.55); w.vy = Math.sin(ang) * (w.spd * 0.55);
+          }
+          w.timer--;
+        }
+        const nx = w.x + w.vx, ny = w.y + w.vy;
+        if (terrainHeight(nx, ny) > 0.14) { w.x = nx; w.y = ny; }
+        else { w.vx *= -1; w.vy *= -1; }
+      }
+
+      if (tick % 30 === 0) updateHUD();
     }
+
+    function drawWorld() {
+      const vw = canvas.clientWidth, vh = canvas.clientHeight;
+      ctx.clearRect(0, 0, vw, vh);
+
+      // 바다 배경
+      ctx.fillStyle = '#0c4a6e';
+      ctx.fillRect(0, 0, vw, vh);
+
+      if (followMode) {
+        const target = agents.find(a => a.id === focusedId) || agents[0];
+        if (target) {
+          cam.x += (target.x - cam.x) * 0.08;
+          cam.y += (target.y - cam.y) * 0.08;
+        }
+      }
+
+      ctx.save();
+      ctx.translate(vw / 2, vh / 2);
+      ctx.scale(cam.zoom, cam.zoom);
+      ctx.translate(-cam.x, -cam.y);
+
+      // 육지 대륙 렌더링 (부드러운 2D 지형)
+      ctx.fillStyle = '#d6c38d'; // 모래 해변
+      ctx.beginPath();
+      ctx.ellipse(MAP_W / 2, MAP_H / 2, MAP_W * 0.44, MAP_H * 0.43, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#3f6212'; // 푸른 초원
+      ctx.beginPath();
+      ctx.ellipse(MAP_W / 2, MAP_H / 2, MAP_W * 0.41, MAP_H * 0.40, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#4d7c0f'; // 내륙 숲 지대
+      ctx.beginPath();
+      ctx.ellipse(MAP_W / 2 - 40, MAP_H / 2 - 20, MAP_W * 0.28, MAP_H * 0.27, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 흐르는 강줄기
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 26;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (let ry = 40; ry <= MAP_H - 40; ry += 20) {
+        const rx = 620 + Math.sin(ry * 0.012) * 70;
+        if (ry === 40) ctx.moveTo(rx, ry); else ctx.lineTo(rx, ry);
+      }
+      ctx.stroke();
+
+      // 열매 덤불
+      for (const b of berries) {
+        if (!b.active) continue;
+        ctx.fillStyle = '#166534';
+        ctx.beginPath(); ctx.arc(b.x, b.y, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath(); ctx.arc(b.x - 2, b.y - 1, 2, 0, Math.PI * 2); ctx.arc(b.x + 2, b.y + 1, 2, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // 바위 & 동굴
+      for (const rk of rocks) {
+        ctx.fillStyle = rk.isCave ? '#334155' : '#64748b';
+        ctx.beginPath(); ctx.arc(rk.x, rk.y, rk.r, 0, Math.PI * 2); ctx.fill();
+        if (rk.isCave) {
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath(); ctx.arc(rk.x, rk.y + 4, rk.r * 0.55, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#cbd5e1'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('동굴', rk.x, rk.y - rk.r - 4);
+        }
+      }
+
+      // 모닥불
+      for (const f of fires) {
+        const glow = 32 + Math.sin(tick * 0.2) * 5;
+        const grad = ctx.createRadialGradient(f.x, f.y, 2, f.x, f.y, glow);
+        grad.addColorStop(0, 'rgba(251, 146, 60, 0.55)');
+        grad.addColorStop(1, 'rgba(251, 146, 60, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath(); ctx.arc(f.x, f.y, glow, 0, Math.PI * 2); ctx.fill();
+        ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('🔥', f.x, f.y);
+      }
+
+      // 야생동물
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (const w of animals) {
+        ctx.globalAlpha = w.dead ? 0.35 : 1.0;
+        ctx.font = w.kind === 'mammoth' ? '24px sans-serif' : '16px sans-serif';
+        ctx.fillText(w.dead ? '🦴' : w.emoji, w.x, w.y);
+      }
+      ctx.globalAlpha = 1.0;
+
+      // 자손들이 스스로 세운 정착지(움집 -> 촌락 -> 성벽 도시 -> 현대 빌딩)
+      for (const s of settlements) {
+        if (s.tier === 1) {
+          ctx.fillStyle = '#92400e'; ctx.beginPath(); ctx.arc(s.x, s.y, 11, 0, Math.PI * 2); ctx.fill();
+          ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🛖', s.x, s.y);
+        } else if (s.tier === 2) {
+          ctx.fillStyle = '#b45309'; ctx.fillRect(s.x - 14, s.y - 12, 28, 24);
+          ctx.font = '15px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🏘️', s.x, s.y);
+        } else if (s.tier === 3) {
+          ctx.fillStyle = '#475569'; ctx.fillRect(s.x - 18, s.y - 18, 36, 36);
+          ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🏰', s.x, s.y);
+        } else {
+          ctx.fillStyle = '#1e293b'; ctx.fillRect(s.x - 20, s.y - 20, 40, 40);
+          ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.5; ctx.strokeRect(s.x - 20, s.y - 20, 40, 40);
+          ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🏙️', s.x, s.y);
+        }
+      }
+
+      // 나무 (살짝 위에서 내려다보는 그림자+수관)
+      for (const t of trees) {
+        ctx.fillStyle = 'rgba(0,0,0,0.22)';
+        ctx.beginPath(); ctx.arc(t.x + 3, t.y + 4, t.r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#14532d';
+        ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#15803d';
+        ctx.beginPath(); ctx.arc(t.x - 2, t.y - 2, t.r * 0.72, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // 원시 인류 2명 (발자취 + 캐릭터 + 말풍선)
+      for (const a of agents) {
+        // 발자취
+        ctx.strokeStyle = a.sex === 'F' ? 'rgba(244, 114, 182, 0.45)' : 'rgba(56, 189, 248, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        a.trail.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+        ctx.stroke();
+
+        // 선택 링
+        if (a.id === focusedId) {
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(a.x, a.y, 14, 0, Math.PI * 2); ctx.stroke();
+        }
+        // 몸통
+        ctx.fillStyle = a.energy <= 0 ? '#64748b' : (a.sex === 'F' ? '#ec4899' : '#38bdf8');
+        ctx.beginPath(); ctx.arc(a.x, a.y, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.stroke();
+
+        // 이름 & 상태
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif';
+        ctx.fillText(`${a.name} (${a.energy}%)`, a.x, a.y - 16);
+
+        // 말풍선
+        if (a.shoutTimer > 0 && a.shout) {
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+          const wTxt = ctx.measureText(a.shout).width + 14;
+          ctx.fillRect(a.x - wTxt / 2, a.y - 38, wTxt, 18);
+          ctx.fillStyle = '#fef08a'; ctx.font = '10px sans-serif';
+          ctx.fillText(a.shout, a.x, a.y - 29);
+        }
+      }
+
+      // 단비 효과
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.7)';
+      ctx.lineWidth = 1.5;
+      for (let i = rainDrops.length - 1; i >= 0; i--) {
+        const rd = rainDrops[i];
+        ctx.beginPath(); ctx.moveTo(rd.x, rd.y); ctx.lineTo(rd.x - 3, rd.y + 10); ctx.stroke();
+        rd.y += 4; rd.life--;
+        if (rd.life <= 0) rainDrops.splice(i, 1);
+      }
+
+      ctx.restore();
+    }
+
+    function loop() {
+      updateSimulation();
+      drawWorld();
+      requestAnimationFrame(loop);
+    }
+
+    function updateHUD() {
+      document.getElementById('clockChip').textContent = `📅 ${simYear}년차 (${simYear >= 12000 ? '2026년 현대' : simYear >= 3000 ? '도시 문명' : simYear >= 500 ? '농경·청동' : simYear >= 100 ? '정착 촌락' : '원시 수렵'})`;
+      document.getElementById('popChip').textContent = `👥 생존 인류 ${agents.filter(x => x.energy > 0).length}명 (총 ${agents.length}명)`;
+      const a = agents.find(p => p.id === focusedId) || agents[0];
+      if (!a) return;
+      document.getElementById('hudOverlay').textContent = followMode
+        ? `🎯 #${a.id} ${a.name} 추적 중 · ${a.mood}`
+        : `🗺️ 대륙 전체 관찰 중 · 인물을 누르면 따라갑니다`;
+      document.getElementById('subtitleHud').textContent = `💭 ${a.name}: "${a.thought}"`;
+      const pc = document.getElementById('personCard');
+      pc.style.display = 'block';
+      pc.innerHTML = `
+        <strong>${a.sex === 'F' ? '👩' : '👨'} #${a.id} ${a.name}</strong> (${a.age}세) · ${a.mood}
+        <div style="color:#94a3b8;margin-top:3px;">🧬 텔로미어 ${a.telo}% · ⚡ 체력 ${Math.round(a.energy)}% · 🍖 허기 ${Math.round(a.hunger)}%</div>
+        <div style="color:#38bdf8;margin-top:3px;">${a.intent}</div>
+      `;
+      renderPeopleFeed();
+    }
+
+    function renderPeopleFeed() {
+      const feed = document.getElementById('peopleFeed');
+      feed.innerHTML = '';
+      agents.forEach(p => {
+        const div = document.createElement('div');
+        div.className = 'person-item' + (p.id === focusedId ? ' selected' : '');
+        div.innerHTML = `
+          <div><strong>${p.sex === 'F' ? '👩' : '👨'} #${p.id} ${p.name}</strong> (${p.age}세) · ${p.mood} · ⚡${Math.round(p.energy)}%</div>
+          <div style="color:#cbd5e1;font-size:0.8rem;margin-top:2px;">💭 "${p.thought}"</div>
+          <div style="color:#64748b;font-size:0.75rem;margin-top:3px;">${(p.diary || []).join(' → ')}</div>
+        `;
+        div.onclick = () => { focusedId = p.id; followMode = true; syncBtns(); updateHUD(); };
+        feed.appendChild(div);
+      });
+    }
+
+    function syncBtns() {
+      document.getElementById('followBtn').classList.toggle('active', followMode);
+      document.getElementById('overviewBtn').classList.toggle('active', !followMode);
+    }
+
+    window.jumpTime = function(years) {
+      simYear += years;
+      const alive = agents.filter(a => a.energy > 0);
+      // 시간 경과에 따른 세대 번식·정착지 진화 (자연스러운 자유의지 결과)
+      const addPeople = Math.min(18, Math.max(2, Math.floor(years / 120) + 2));
+      for (let i = 0; i < addPeople && agents.length < 36; i++) {
+        const sx = Math.random() < 0.5 ? 'M' : 'F';
+        const namesM = ['카야', '노아', '이든', '타루', '바르', '세오', '루안', '도하'];
+        const namesF = ['수아', '하라', '미아', '세나', '이레', '라온', '유나', '소이'];
+        const nm = sx === 'M' ? namesM[nextId % namesM.length] : namesF[nextId % namesF.length];
+        const px = 440 + Math.random() * 340, py = 260 + Math.random() * 280;
+        if (terrainHeight(px, py) > 0.18) {
+          agents.push({
+            id: nextId++, name: nm, sex: sx, age: 18 + Math.floor(Math.random() * 15),
+            x: px, y: py, vx: 0, vy: 0, timer: 0, telo: 70.0, energy: 95, hunger: 25,
+            mood: simYear >= 12000 ? '🏙️ 현대 시민' : simYear >= 3000 ? '🏰 성벽 주민' : '🌾 마을 주민',
+            intent: simYear >= 12000 ? '전기와 도시 문명 속에서 살아가는 중' : simYear >= 500 ? '농경과 움집·촌락을 일구며 사는 중' : '함께 모여 작은 움집터를 가꾸는 중',
+            thought: simYear >= 12000 ? '선조 두 명에서 시작해 여기까지 왔구나.' : '자손이 늘어나고 삶의 터전이 넓어지고 있어.',
+            diary: [`${simYear}년차 세대`], shout: '', shoutTimer: 0, trail: []
+          });
+        }
+      }
+      const tier = simYear >= 12000 ? 4 : simYear >= 3000 ? 3 : simYear >= 500 ? 2 : 1;
+      settlements.forEach(s => { s.tier = Math.max(s.tier, tier); });
+      if (settlements.length < 6) {
+        const sx = 420 + Math.random() * 360, sy = 250 + Math.random() * 300;
+        if (terrainHeight(sx, sy) > 0.2) settlements.push({ x: sx, y: sy, tier });
+      }
+      const eraDesc = simYear >= 12000
+        ? '2026년 현대 문명 도달 — 도시·전력망·지식 사회 완성'
+        : simYear >= 3000
+        ? '성벽 도시·문자·교역로 등장 (청동·철기 문명)'
+        : simYear >= 500
+        ? '정착 농경·가축화·목책 마을 형성'
+        : '초기 움집·불씨 공유·혈연 촌락 형성';
+      document.getElementById('eventsList').insertAdjacentHTML('afterbegin',
+        `<div class="log-item"><span class="tag">[+${years}년 → ${simYear}년차]</span>${eraDesc} (자손 ${agents.length}명)</div>`);
+      updateHUD();
+    };
+
+    window.dropEffect = function(type) {
+      const target = agents.find(a => a.id === focusedId) || agents[0];
+      if (!target) return;
+      if (type === 'food') {
+        berries.push({ x: target.x + 22, y: target.y + 15, active: true });
+        target.shout = '오! 하늘에서 먹이가!'; target.shoutTimer = 120;
+      } else if (type === 'fire') {
+        fires.push({ x: target.x + 28, y: target.y - 18 });
+        target.shout = '불씨다! 맹수들이 못 올 거야!'; target.shoutTimer = 140;
+      } else if (type === 'rain') {
+        for (let i = 0; i < 60; i++) rainDrops.push({ x: target.x + (Math.random() - 0.5) * 180, y: target.y - 80 + Math.random() * 140, life: 45 });
+        target.energy = Math.min(100, target.energy + 8);
+        target.shout = '시원한 비다!'; target.shoutTimer = 110;
+      } else if (type === 'lightning') {
+        const pred = animals.find(w => !w.dead && w.pred);
+        if (pred) { pred.dead = true; target.shout = '벼락이 짐승을 내리쳤어!'; target.shoutTimer = 130; }
+      }
+    };
+
+    document.getElementById('toggleAnim').onclick = () => {
+      running = !running;
+      document.getElementById('toggleAnim').textContent = running ? '⏸ 일시정지' : '▶ 다시 시작';
+    };
+    document.getElementById('followBtn').onclick = () => { followMode = true; cam.zoom = 1.55; syncBtns(); updateHUD(); };
+    document.getElementById('overviewBtn').onclick = () => { followMode = false; cam.x = MAP_W / 2; cam.y = MAP_H / 2; cam.zoom = 0.85; syncBtns(); updateHUD(); };
+
+    canvas.addEventListener('pointerdown', e => {
+      dragging = true; lastPt = { x: e.clientX, y: e.clientY };
+      // 클릭으로 인물 선택
+      const rect = canvas.getBoundingClientRect();
+      const wx = (e.clientX - rect.left - rect.width / 2) / cam.zoom + cam.x;
+      const wy = (e.clientY - rect.top - rect.height / 2) / cam.zoom + cam.y;
+      const hit = agents.find(a => Math.hypot(a.x - wx, a.y - wy) < 22);
+      if (hit) { focusedId = hit.id; followMode = true; syncBtns(); updateHUD(); }
+    });
+    window.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      followMode = false; syncBtns();
+      cam.x -= (e.clientX - lastPt.x) / cam.zoom;
+      cam.y -= (e.clientY - lastPt.y) / cam.zoom;
+      lastPt = { x: e.clientX, y: e.clientY };
+    });
+    window.addEventListener('pointerup', () => dragging = false);
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      cam.zoom = Math.max(0.55, Math.min(2.8, cam.zoom * (e.deltaY > 0 ? 0.92 : 1.08)));
+    }, { passive: false });
 
     async function init() {
+      resize();
+      window.addEventListener('resize', resize);
       const res = await fetch('data/world.json?t=' + Date.now());
       world = await res.json();
 
@@ -429,1891 +733,30 @@
       const lastHist = world.history[world.history.length - 1];
       document.getElementById('teloChip').textContent = `🧬 평균 텔로미어 ${lastHist ? lastHist.avg_telo : '-'}`;
 
-      initThree();
-      renderLogs();
-      renderPeopleFeed();
-      animate();
-    }
-
-    function initThree() {
-      const mount = document.getElementById('glMount');
-      const w = mount.clientWidth || 1000, h = mount.clientHeight || 540;
-
-      const nowHour = new Date().getHours();
-      const isNight = nowHour < 6 || nowHour >= 19;
-      const isSunset = nowHour >= 17 && nowHour < 19;
-
-      // 실사 텍스처 로더 (sky.jpg, grass.jpg) + 고해상도 절차적 PBR 텍스처(나무껍질·나뭇잎·바위·물결)
-      const texLoader = new THREE.TextureLoader();
-      const skyTex = texLoader.load('textures/sky.jpg');
-      skyTex.mapping = THREE.EquirectangularReflectionMapping;
-      skyTex.colorSpace = THREE.SRGBColorSpace;
-
-      const grassTex = texLoader.load('textures/grass.jpg');
-      grassTex.wrapS = grassTex.wrapT = THREE.RepeatWrapping;
-      grassTex.repeat.set(60, 30);
-      grassTex.colorSpace = THREE.SRGBColorSpace;
-
-      function makeProceduralTex(kind) {
-        const cv = document.createElement('canvas');
-        cv.width = 256; cv.height = 256;
-        const c2 = cv.getContext('2d');
-        const img = c2.createImageData(256, 256);
-        for (let y = 0; y < 256; y++) {
-          for (let x = 0; x < 256; x++) {
-            const i = (y * 256 + x) * 4;
-            if (kind === 'bark') {
-              const n = fbm(x * 0.14, y * 0.03) * 0.7 + hash2(x, y) * 0.3;
-              img.data[i] = 52 + n * 48; img.data[i+1] = 36 + n * 34; img.data[i+2] = 22 + n * 20; img.data[i+3] = 255;
-            } else if (kind === 'foliage') {
-              const n = fbm(x * 0.12, y * 0.12) * 0.7 + hash2(x * 2, y * 2) * 0.3;
-              img.data[i] = 28 + n * 44; img.data[i+1] = 68 + n * 65; img.data[i+2] = 26 + n * 30; img.data[i+3] = 255;
-            } else if (kind === 'rock') {
-              const n = fbm(x * 0.08, y * 0.08) * 0.75 + hash2(x, y) * 0.25;
-              img.data[i] = 85 + n * 70; img.data[i+1] = 82 + n * 68; img.data[i+2] = 76 + n * 64; img.data[i+3] = 255;
-            } else {
-              // water normal/bump
-              const n = fbm(x * 0.06, y * 0.06);
-              const v = Math.floor(110 + n * 140);
-              img.data[i] = v; img.data[i+1] = v; img.data[i+2] = 255; img.data[i+3] = 255;
-            }
-          }
-        }
-        c2.putImageData(img, 0, 0);
-        const t = new THREE.CanvasTexture(cv);
-        t.wrapS = t.wrapT = THREE.RepeatWrapping;
-        return t;
-      }
-      const barkTex = makeProceduralTex('bark'); barkTex.repeat.set(2, 5);
-      const rockTex = makeProceduralTex('rock'); rockTex.repeat.set(2, 2);
-      const waterBumpTex = makeProceduralTex('water'); waterBumpTex.repeat.set(80, 40);
-
-      // 실제 나뭇잎 알파 텍스처 (잔가지 + 수천 개 작은 잎사귀 + 자연 명암)
-      function makeLeafClusterTex() {
-        const cv = document.createElement('canvas');
-        cv.width = 512; cv.height = 512;
-        const c2 = cv.getContext('2d');
-        c2.clearRect(0, 0, 512, 512);
-        // 잔가지
-        c2.strokeStyle = 'rgba(58, 42, 26, 0.85)';
-        for (let b = 0; b < 14; b++) {
-          c2.lineWidth = 2 + Math.random() * 3;
-          c2.beginPath();
-          c2.moveTo(256, 256);
-          const a = (b / 14) * Math.PI * 2 + Math.random() * 0.3;
-          c2.lineTo(256 + Math.cos(a) * 180, 256 + Math.sin(a) * 180);
-          c2.stroke();
-        }
-        // 세밀한 잎사귀 군집
-        for (let i = 0; i < 650; i++) {
-          const ang = Math.random() * Math.PI * 2;
-          const dist = Math.pow(Math.random(), 0.65) * 225;
-          const lx = 256 + Math.cos(ang) * dist;
-          const ly = 256 + Math.sin(ang) * dist;
-          const lw = 7 + Math.random() * 10;
-          const lh = 3.5 + Math.random() * 5;
-          c2.save();
-          c2.translate(lx, ly);
-          c2.rotate(Math.random() * Math.PI);
-          const shade = 0.65 + (1 - ly / 512) * 0.5;
-          const g = Math.floor((68 + Math.random() * 48) * shade);
-          const r = Math.floor((36 + Math.random() * 28) * shade);
-          const b = Math.floor((24 + Math.random() * 18) * shade);
-          c2.fillStyle = `rgba(${r},${g},${b},0.92)`;
-          c2.beginPath();
-          c2.ellipse(0, 0, lw, lh, 0, 0, Math.PI * 2);
-          c2.fill();
-          c2.restore();
-        }
-        const t = new THREE.CanvasTexture(cv);
-        t.colorSpace = THREE.SRGBColorSpace;
-        return t;
-      }
-      const leafClusterTex = makeLeafClusterTex();
-
-      // 땅에 돋아나는 야생 풀포기 알파 텍스처
-      function makeGrassBladeTex() {
-        const cv = document.createElement('canvas');
-        cv.width = 256; cv.height = 256;
-        const c2 = cv.getContext('2d');
-        c2.clearRect(0, 0, 256, 256);
-        for (let i = 0; i < 28; i++) {
-          const bx = 48 + Math.random() * 160;
-          const h = 110 + Math.random() * 125;
-          const lean = (Math.random() - 0.5) * 75;
-          const w = 5 + Math.random() * 6;
-          const g = 65 + Math.floor(Math.random() * 55);
-          const r = 38 + Math.floor(Math.random() * 35);
-          const b = 22 + Math.floor(Math.random() * 18);
-          c2.fillStyle = `rgba(${r},${g},${b},0.94)`;
-          c2.beginPath();
-          c2.moveTo(bx - w, 256);
-          c2.quadraticCurveTo(bx + lean * 0.4, 256 - h * 0.6, bx + lean, 256 - h);
-          c2.quadraticCurveTo(bx + lean * 0.4 + w, 256 - h * 0.6, bx + w, 256);
-          c2.closePath();
-          c2.fill();
-        }
-        const t = new THREE.CanvasTexture(cv);
-        t.colorSpace = THREE.SRGBColorSpace;
-        return t;
-      }
-      const grassBladeTex = makeGrassBladeTex();
-
-      scene = new THREE.Scene();
-      const fogColor = isNight ? 0x060d1c : (isSunset ? 0xc47e62 : 0xa5bed0);
-      if (!isNight) {
-        scene.background = skyTex;
-        scene.environment = skyTex;
-      } else {
-        scene.background = new THREE.Color(fogColor);
-      }
-      scene.fog = new THREE.FogExp2(fogColor, 0.00135);
-
-      camera = new THREE.PerspectiveCamera(62, w / h, 0.08, 4200);
-      renderer = new THREE.WebGLRenderer({ antialias: true });
-      renderer.setSize(w, h);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-      renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-      renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 0.88;
-      mount.appendChild(renderer.domElement);
-
-      // 조명 (반구광 + 태양광)
-      const hemi = new THREE.HemisphereLight(
-        isNight ? 0x1e293b : 0xbae6fd,
-        isNight ? 0x0f172a : 0x3b4d2b,
-        isNight ? 0.5 : 0.78
-      );
-      scene.add(hemi);
-
-      sunLight = new THREE.DirectionalLight(
-        isNight ? 0x94a3b8 : (isSunset ? 0xffb37b : 0xfffbeb),
-        isNight ? 0.45 : 1.55
-      );
-      window._isNight = isNight;
-      const [or, oc] = world.meta.origin;
-      const originW = gridToWorld(oc, or);
-      sunLight.position.set(originW.x + 80, isNight ? 90 : 120, originW.z - 60);
-      sunLight.target.position.set(originW.x, 0, originW.z);
-      sunLight.castShadow = true;
-      sunLight.shadow.mapSize.set(2048, 2048);
-      sunLight.shadow.camera.near = 10;
-      sunLight.shadow.camera.far = 350;
-      const d = 110;
-      sunLight.shadow.camera.left = -d;
-      sunLight.shadow.camera.right = d;
-      sunLight.shadow.camera.top = d;
-      sunLight.shadow.camera.bottom = -d;
-      scene.add(sunLight);
-      scene.add(sunLight.target);
-
-      // 태양 / 달 구체 + 눈부신 햇살 글로우 스프라이트
-      const sunPos = new THREE.Vector3(originW.x + 280, isNight ? 180 : 210, originW.z - 220);
-      const sunGeo = new THREE.SphereGeometry(16, 24, 24);
-      const sunMat = new THREE.MeshBasicMaterial({ color: isNight ? 0xfef9c3 : 0xffffff });
-      const sunOrb = new THREE.Mesh(sunGeo, sunMat);
-      // 낮에는 공 모양 덩어리 대신 눈부신 태양 코어 + 이중 대기 산란 코로나
-      if (!isNight) {
-        const gCv = document.createElement('canvas');
-        gCv.width = 256; gCv.height = 256;
-        const gCtx = gCv.getContext('2d');
-        const grd = gCtx.createRadialGradient(128, 128, 2, 128, 128, 128);
-        grd.addColorStop(0, 'rgba(255,255,250,1)');
-        grd.addColorStop(0.08, 'rgba(255,250,220,0.95)');
-        grd.addColorStop(0.24, 'rgba(254,235,165,0.45)');
-        grd.addColorStop(0.55, 'rgba(254,215,130,0.12)');
-        grd.addColorStop(1, 'rgba(254,215,130,0)');
-        gCtx.fillStyle = grd; gCtx.fillRect(0, 0, 256, 256);
-        const sunTex = new THREE.CanvasTexture(gCv);
-        const sunGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: sunTex, blending: THREE.AdditiveBlending, depthWrite: false }));
-        sunGlow.scale.set(280, 280, 1);
-        sunGlow.position.copy(sunPos);
-        scene.add(sunGlow);
-        sunOrb.visible = false;
-      }
-
-      // 별빛 (밤)
-      if (isNight) {
-        const starGeo = new THREE.BufferGeometry();
-        const starPos = [];
-        for (let i = 0; i < 600; i++) {
-          starPos.push((Math.random() - 0.5) * 900, 120 + Math.random() * 250, (Math.random() - 0.5) * 900);
-        }
-        starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
-        scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xf8fafc, size: 1.5 })));
-      }
-
-      // (3D 구슬 구름 제거 — 실제 sky.jpg 파노라마 하늘·구름만 사용하여 이질감 제거)
-
-      // 3D 지형 메시 (발원지 대륙 중심 300x300 고해상도 지형 + 전 지구 커버)
-      const segX = 200, segZ = 140;
-      const sizeX = world.meta.width * WORLD_SCALE;
-      const sizeZ = world.meta.height * WORLD_SCALE;
-      const terrainGeo = new THREE.PlaneGeometry(sizeX, sizeZ, segX, segZ);
-      terrainGeo.rotateX(-Math.PI / 2);
-
-      const posAttr = terrainGeo.attributes.position;
-      const colors = new Float32Array(posAttr.count * 3);
-      for (let i = 0; i < posAttr.count; i++) {
-        const wx = posAttr.getX(i);
-        const wz = posAttr.getZ(i);
-        const y = getHeightAtWorld(wx, wz);
-        posAttr.setY(i, y);
-
-        let r, g, b;
-        if (y < -0.6) { r = 0.22; g = 0.28; b = 0.26; }
-        else if (y < 1.3) { r = 0.96; g = 0.88; b = 0.68; } // 차분한 모래 해변
-        else if (y < 24.0) {
-          const n = fbm(wx * 0.018, wz * 0.018);
-          const patch = fbm(wx * 0.055 + 11.3, wz * 0.055 + 7.1);
-          // 풀밭과 흙/마른 풀 자연 혼합 (타일 느낌 제거)
-          r = 0.62 + n * 0.18 + patch * 0.14;
-          g = 0.72 + n * 0.14;
-          b = 0.56 + patch * 0.12;
-        } else if (y < 54.0) {
-          r = 0.56; g = 0.51; b = 0.45; // 차분한 암벽 산악
-        } else {
-          r = 1.15; g = 1.18; b = 1.22; // 설산
-        }
-        colors[i * 3] = r; colors[i * 3 + 1] = g; colors[i * 3 + 2] = b;
-      }
-      terrainGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-      terrainGeo.computeVertexNormals();
-
-      const terrainMat = new THREE.MeshStandardMaterial({
-        map: grassTex,
-        bumpMap: grassTex,
-        bumpScale: 0.22,
-        vertexColors: true,
-        roughness: 0.96,
-        metalness: 0.01
-      });
-      // GLSL 다중 스케일 UV 혼합으로 타일 반복 줄무늬 완전 제거
-      terrainMat.onBeforeCompile = (shader) => {
-        shader.fragmentShader = shader.fragmentShader.replace(
-          '#include <map_fragment>',
-          `
-          #ifdef USE_MAP
-            vec4 texA = texture2D( map, vMapUv );
-            vec4 texB = texture2D( map, vMapUv * 0.23 + vec2(0.37, 0.71) );
-            vec4 texC = texture2D( map, vMapUv * 0.07 + vec2(0.13, 0.53) );
-            vec4 sampledDiffuseColor = mix(mix(texA, texB, 0.5), texC, 0.35);
-            diffuseColor *= sampledDiffuseColor;
-          #endif
-          `
-        );
-      };
-      const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
-      terrainMesh.receiveShadow = true;
-      scene.add(terrainMesh);
-
-      // 3D 바다 수면 (깊은 현실 바다색 + 하늘 반사 + 물결 범프)
-      const waterGeo = new THREE.PlaneGeometry(sizeX * 3.2, sizeZ * 3.2, 96, 64);
-      waterGeo.rotateX(-Math.PI / 2);
-      const waterMat = new THREE.MeshPhysicalMaterial({
-        color: isNight ? 0x071a2d : 0x0b5269,
-        bumpMap: waterBumpTex,
-        bumpScale: 0.34,
-        roughness: 0.06,
-        metalness: 0.20,
-        envMapIntensity: 1.5,
-        clearcoat: 1.0,
-        clearcoatRoughness: 0.08,
-        side: THREE.DoubleSide,
-        transparent: true,
-        opacity: 0.72
-      });
-      waterMesh = new THREE.Mesh(waterGeo, waterMat);
-      waterMesh.position.y = WATER_LEVEL;
-      waterMesh.receiveShadow = true;
-      scene.add(waterMesh);
-
-      // 발원지 주변 3D 자연 숲·바위·수풀 배치 (실사 질감 + 잎 틈새 투과 + 바람 흔들림)
-      const trunkMat = new THREE.MeshStandardMaterial({ map: barkTex, bumpMap: barkTex, bumpScale: 0.3, roughness: 0.95 });
-      const leafMat = new THREE.MeshStandardMaterial({
-        map: leafClusterTex,
-        alphaTest: 0.35,
-        side: THREE.DoubleSide,
-        roughness: 0.85
-      });
-      const rockMat = new THREE.MeshStandardMaterial({ map: rockTex, bumpMap: rockTex, bumpScale: 0.35, roughness: 0.94 });
-      const bushMat = new THREE.MeshStandardMaterial({
-        map: leafClusterTex,
-        alphaTest: 0.35,
-        side: THREE.DoubleSide,
-        roughness: 0.88
-      });
-
-      // 거친 화강암·현무암·이끼 얼룩 암석 텍스처 (돌멩이·바위 현실화)
-      function makeRealisticRockTex() {
-        const cv = document.createElement('canvas');
-        cv.width = 256; cv.height = 256;
-        const c2 = cv.getContext('2d');
-        c2.fillStyle = '#57534e';
-        c2.fillRect(0, 0, 256, 256);
-        for (let i = 0; i < 1800; i++) {
-          const rx = Math.random() * 256, ry = Math.random() * 256;
-          const sz = 1 + Math.random() * 4;
-          const v = Math.random();
-          c2.fillStyle = v < 0.35 ? 'rgba(30,28,26,0.35)' : (v < 0.7 ? 'rgba(130,125,118,0.28)' : 'rgba(72,92,52,0.22)');
-          c2.fillRect(rx, ry, sz, sz);
-        }
-        const t = new THREE.CanvasTexture(cv);
-        t.colorSpace = THREE.SRGBColorSpace;
-        return t;
-      }
-      const realRockTex = makeRealisticRockTex();
-      rockMat.map = realRockTex;
-      rockMat.color.setHex(0xffffff);
-      rockMat.roughness = 0.96;
-      rockMat.needsUpdate = true;
-
-      // 울퉁불퉁하게 깎인 실제 바위 지오메트리
-      function makeJaggedRockGeo(radius) {
-        const g = new THREE.DodecahedronGeometry(radius, 1);
-        const pos = g.attributes.position;
-        for (let k = 0; k < pos.count; k++) {
-          const vx = pos.getX(k), vy = pos.getY(k), vz = pos.getZ(k);
-          const n = 0.75 + hash2(vx * 3.1 + vy * 1.7, vz * 2.9) * 0.45;
-          pos.setXYZ(k, vx * n, vy * n * 0.78, vz * n);
-        }
-        g.computeVertexNormals();
-        return g;
-      }
-
-      // 땅 위 입체 교차 야생 풀포기 (각 위치마다 X자 교차 2장씩 → 어느 각도에서도 풍성)
-      const grassBladeMat = new THREE.MeshStandardMaterial({
-        map: grassBladeTex,
-        alphaTest: 0.35,
-        side: THREE.DoubleSide,
-        roughness: 0.88
-      });
-      const grassTuftGeo = new THREE.PlaneGeometry(0.95, 0.72);
-      const GRASS_COUNT = 1400;
-      const grassInst = new THREE.InstancedMesh(grassTuftGeo, grassBladeMat, GRASS_COUNT);
-      const dummy = new THREE.Object3D();
-      // 전 세계 대륙 전체(아프리카·유럽·인도·중국·한국·일본·미국 포함)에 미리 숲·풀·돌멩이·바위 생성
-      const worldHalfW = (world.meta.width * WORLD_SCALE) * 0.48;
-      const worldHalfH = (world.meta.height * WORLD_SCALE) * 0.48;
-      let gIdx = 0;
-      for (let g = 0; g < 1800 && gIdx < GRASS_COUNT - 1; g++) {
-        // 전반부는 아란·리나 주변, 후반부는 전 세계 육지 전체에 미리 분포
-        let gx, gz;
-        if (g < 850) {
-          const ang = Math.random() * Math.PI * 2;
-          const dist = 2 + Math.pow(Math.random(), 0.75) * 220;
-          gx = originW.x + Math.cos(ang) * dist;
-          gz = originW.z + Math.sin(ang) * dist;
-        } else {
-          gx = (Math.random() - 0.5) * 2 * worldHalfW;
-          gz = (Math.random() - 0.5) * 2 * worldHalfH;
-        }
-        const gy = getHeightAtWorld(gx, gz);
-        if (gy < 1.3 || gy > 28.0) continue;
-        const sc = 0.7 + Math.random() * 1.05;
-        const rotY = Math.random() * Math.PI;
-        dummy.position.set(gx, gy + 0.28 * sc, gz);
-        dummy.rotation.set(0, rotY, (Math.random() - 0.5) * 0.14);
-        dummy.scale.set(sc, sc, sc);
-        dummy.updateMatrix();
-        grassInst.setMatrixAt(gIdx++, dummy.matrix);
-        // 같은 자리에 60도 교차해 3D 입체 풀포기 완성
-        dummy.rotation.set(0, rotY + Math.PI / 3, (Math.random() - 0.5) * 0.14);
-        dummy.updateMatrix();
-        grassInst.setMatrixAt(gIdx++, dummy.matrix);
-      }
-      grassInst.count = gIdx;
-      grassInst.receiveShadow = true;
-      scene.add(grassInst);
-
-      for (let i = 0; i < 420; i++) {
-        let wx, wz;
-        if (i < 160) {
-          const ang = Math.random() * Math.PI * 2;
-          const dist = 8 + Math.pow(Math.random(), 0.85) * 280;
-          wx = originW.x + Math.cos(ang) * dist;
-          wz = originW.z + Math.sin(ang) * dist;
-        } else {
-          wx = (Math.random() - 0.5) * 2 * worldHalfW;
-          wz = (Math.random() - 0.5) * 2 * worldHalfH;
-        }
-        const wy = getHeightAtWorld(wx, wz);
-        if (wy < 1.2 || wy > 36.0) continue;
-        // 조화로운 자연 분포: 들판에도 나무가 드문드문 서 있고, 산기슭으로 갈수록 자연스럽게 숲이 짙어짐
-        const forestMask = fbm(wx * 0.008 + 5.2, wz * 0.008 + 3.4);
-        const treeProb = Math.min(0.85, Math.max(0.18, (forestMask - 0.2) * 0.9 + (wy / 28) * 0.45));
-        const placeTree = Math.random() < treeProb;
-
-        if (i % 7 === 0) {
-          const rSize = 1.0 + Math.random() * 2.0;
-          const rock = new THREE.Mesh(makeJaggedRockGeo(rSize), rockMat);
-          rock.position.set(wx, wy + rSize * 0.25, wz);
-          rock.rotation.set(Math.random() * 0.4, Math.random() * Math.PI, Math.random() * 0.4);
-          rock.castShadow = true; rock.receiveShadow = true;
-          scene.add(rock);
-          obstacles.push({ x: wx, z: wz, r: rSize * 1.1 });
-        } else if (!placeTree) {
-          // 야생 풀·관목 (나무 사이와 들판을 부드럽게 채움)
-          const bush = new THREE.Group();
-          for (let b = 0; b < 4; b++) {
-            const bm = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.3), bushMat);
-            bm.position.set((Math.random() - 0.5) * 0.4, 0.55, (Math.random() - 0.5) * 0.4);
-            bm.rotation.y = (b * Math.PI) / 4;
-            bm.castShadow = true;
-            bush.add(bm);
-          }
-          bush.position.set(wx, wy - 0.08, wz);
-          scene.add(bush);
-          windTargets.push({ mesh: bush, phase: i * 0.4, amp: 0.045 });
-          obstacles.push({ x: wx, z: wz, r: 0.85 });
-        } else {
-          // 현실 산속 거목 (굵은 뿌리·둥치 + 다중 뻗은 가지 + 풍성한 다층 수관)
-          const tree = new THREE.Group();
-          const hScale = 2.2 + Math.random() * 1.6;
-          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.44, 3.1 * hScale, 9), trunkMat);
-          trunk.position.y = 1.5 * hScale;
-          trunk.rotation.z = (Math.random() - 0.5) * 0.09;
-          trunk.castShadow = true;
-          tree.add(trunk);
-
-          for (let br = 0; br < 4; br++) {
-            const bMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.14, 1.5 * hScale, 6), trunkMat);
-            bMesh.position.set(0, (2.1 + (br % 2) * 0.45) * hScale, 0);
-            bMesh.rotation.z = 0.58 + Math.random() * 0.25;
-            bMesh.rotation.y = br * 1.57 + Math.random() * 0.4;
-            tree.add(bMesh);
-          }
-
-          const leafSlots = [
-            [0, 3.2, 0, 3.6],
-            [-0.85, 2.8, 0.55, 2.9],
-            [0.9, 2.9, -0.5, 3.0],
-            [-0.4, 3.6, -0.7, 2.8],
-            [0.5, 3.7, 0.65, 2.8],
-            [0, 4.1, 0, 2.6]
-          ];
-          leafSlots.forEach(([ox, oy, oz, sz]) => {
-            for (let k = 0; k < 2; k++) {
-              const card = new THREE.Mesh(new THREE.PlaneGeometry(sz * hScale, sz * hScale * 0.88), leafMat);
-              card.position.set(ox * hScale, oy * hScale, oz * hScale);
-              card.rotation.y = k * (Math.PI / 2) + Math.random() * 0.7;
-              card.rotation.x = (Math.random() - 0.5) * 0.45;
-              card.castShadow = true;
-              tree.add(card);
-            }
-          });
-
-          tree.position.set(wx, wy - 0.2, wz);
-          scene.add(tree);
-          windTargets.push({ mesh: tree, phase: i * 0.3, amp: 0.022 });
-          obstacles.push({ x: wx, z: wz, r: 0.85 });
-
-          // 나무 밑 그늘에 실제 비율의 야생 버섯 군락 (높이 15~22cm)
-          if (i % 3 === 0) {
-            const mushGroup = new THREE.Group();
-            const stemMat = new THREE.MeshStandardMaterial({ color: 0xe7dfd3, roughness: 0.85 });
-            const capMat = new THREE.MeshStandardMaterial({ color: i % 6 === 0 ? 0xa8432a : 0x8b6239, roughness: 0.72 });
-            for (let m = 0; m < 3; m++) {
-              const ms = 0.7 + Math.random() * 0.6;
-              const mx = wx + (Math.random() - 0.5) * 2.2;
-              const mz = wz + (Math.random() - 0.5) * 2.2;
-              const my = getHeightAtWorld(mx, mz);
-              const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.022 * ms, 0.032 * ms, 0.14 * ms, 8), stemMat);
-              stem.position.set(mx, my + 0.07 * ms, mz);
-              const cap = new THREE.Mesh(new THREE.SphereGeometry(0.08 * ms, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.52), capMat);
-              cap.position.set(mx, my + 0.13 * ms, mz);
-              cap.scale.y = 0.65;
-              mushGroup.add(stem, cap);
-            }
-            scene.add(mushGroup);
-          }
-
-          // 주변 열매 덤불 (실제 야생 베리/열매 6~8cm)
-          if (i % 4 === 1) {
-            const berryMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.35 });
-            for (let b = 0; b < 5; b++) {
-              const bx = wx + (Math.random() - 0.5) * 3.0;
-              const bz = wz + (Math.random() - 0.5) * 3.0;
-              const by = getHeightAtWorld(bx, bz);
-              const berry = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), berryMat);
-              berry.position.set(bx, by + 0.35 + Math.random() * 0.35, bz);
-              scene.add(berry);
-            }
-          }
-        }
-      }
-
-      // 바닷속 생태계: 물고기 떼 160마리 + 해저 해초 숲 + 산호초
-      const fishMat1 = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.22, metalness: 0.6 });
-      const fishMat2 = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.32, metalness: 0.2 });
-      const fishMat3 = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.32, metalness: 0.25 });
-      const seaweedMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.85, side: THREE.DoubleSide });
-      const coralColors = [0xf43f5e, 0xd946ef, 0xfb923c, 0x38bdf8];
-      const coralMats = coralColors.map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.75 }));
-
-      for (let f = 0; f < 75; f++) {
-        const ang = Math.random() * Math.PI * 2;
-        const dist = 12 + Math.random() * 320;
-        const fx = originW.x + Math.cos(ang) * dist;
-        const fz = originW.z + Math.sin(ang) * dist;
-        const bedY = getHeightAtWorld(fx, fz);
-        if (bedY < -0.4) {
-          const fg = new THREE.Group();
-          const fMat = f % 5 === 0 ? fishMat2 : (f % 7 === 0 ? fishMat3 : fishMat1);
-          const scale = f % 9 === 0 ? 1.85 : (0.85 + Math.random() * 0.6);
-          const body = new THREE.Mesh(new THREE.SphereGeometry(0.16 * scale, 10, 8), fMat);
-          body.scale.set(0.55, 0.75, 2.0);
-          const tail = new THREE.Mesh(new THREE.ConeGeometry(0.11 * scale, 0.22 * scale, 4), fMat);
-          tail.rotation.x = Math.PI / 2;
-          tail.position.z = -0.28 * scale;
-          fg.add(body, tail);
-          const swimDepth = Math.max(bedY + 0.4, -0.35 - Math.random() * Math.max(0.5, -bedY - 0.8));
-          fg.position.set(fx, swimDepth, fz);
-          scene.add(fg);
-          fishes.push({ mesh: fg, tail, cx: fx, cz: fz, rad: 3 + Math.random() * 9, ang: Math.random() * 6.28, spd: 0.014 + Math.random() * 0.018 });
-
-          if (f % 2 === 0) {
-            const sw = new THREE.Mesh(new THREE.PlaneGeometry(0.35, 1.4 + Math.random() * 1.6), seaweedMat);
-            sw.position.set(fx + (Math.random() - 0.5) * 3, bedY + 0.7, fz + (Math.random() - 0.5) * 3);
-            sw.rotation.y = Math.random() * Math.PI;
-            scene.add(sw);
-            windTargets.push({ mesh: sw, phase: Math.random() * 6.28, amp: 0.14 });
-          }
-          if (f % 3 === 0) {
-            const cMesh = new THREE.Mesh(new THREE.DodecahedronGeometry(0.3 + Math.random() * 0.45, 0), coralMats[f % coralMats.length]);
-            cMesh.scale.set(1.2, 0.7 + Math.random() * 0.8, 1.2);
-            cMesh.position.set(fx + (Math.random() - 0.5) * 4, bedY + 0.18, fz + (Math.random() - 0.5) * 4);
-            scene.add(cMesh);
-          }
-        }
-      }
-
-      // 실제 동물 털·무늬 프로시저럴 텍스처 (호랑이 줄무늬·사슴 반점·양모·털결)
-      function makeFurTex(baseHex, pattern) {
-        const cv = document.createElement('canvas');
-        cv.width = 128; cv.height = 128;
-        const c2 = cv.getContext('2d');
-        c2.fillStyle = baseHex;
-        c2.fillRect(0, 0, 128, 128);
-        for (let i = 0; i < 650; i++) {
-          const x = Math.random() * 128, y = Math.random() * 128;
-          c2.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.12)';
-          c2.fillRect(x, y, 2, 5);
-        }
-        if (pattern === 'tiger') {
-          c2.fillStyle = 'rgba(20,16,12,0.85)';
-          for (let s = 0; s < 14; s++) {
-            c2.fillRect(0, s * 9 + Math.random() * 2, 128, 3 + Math.random() * 2);
-          }
-        } else if (pattern === 'deer') {
-          c2.fillStyle = 'rgba(255,248,235,0.78)';
-          for (let d = 0; d < 28; d++) {
-            c2.beginPath();
-            c2.arc(Math.random() * 128, Math.random() * 128, 2.2 + Math.random() * 2.2, 0, Math.PI * 2);
-            c2.fill();
-          }
-        } else if (pattern === 'wool') {
-          for (let w = 0; w < 180; w++) {
-            c2.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.28)' : 'rgba(180,170,155,0.22)';
-            c2.beginPath();
-            c2.arc(Math.random() * 128, Math.random() * 128, 4 + Math.random() * 5, 0, Math.PI * 2);
-            c2.fill();
-          }
-        }
-        const t = new THREE.CanvasTexture(cv);
-        t.colorSpace = THREE.SRGBColorSpace;
-        return t;
-      }
-      const tigerFurMat = new THREE.MeshStandardMaterial({ map: makeFurTex('#c86d1f', 'tiger'), roughness: 0.88 });
-      const deerFurMat = new THREE.MeshStandardMaterial({ map: makeFurTex('#8c5327', 'deer'), roughness: 0.86 });
-      const woolMat = new THREE.MeshStandardMaterial({ map: makeFurTex('#e7e2d8', 'wool'), roughness: 0.96 });
-      const horseFurMat = new THREE.MeshStandardMaterial({ map: makeFurTex('#6e391b', 'fur'), roughness: 0.80 });
-      const oxFurMat = new THREE.MeshStandardMaterial({ map: makeFurTex('#3d2b20', 'fur'), roughness: 0.92 });
-      const rabbitFurMat = new THREE.MeshStandardMaterial({ map: makeFurTex('#c7bdb1', 'fur'), roughness: 0.92 });
-      const animalEyeMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
-      const hoofMat = new THREE.MeshStandardMaterial({ color: 0x1c1917, roughness: 0.7 });
-
-      // 산짐승: 자(쥐)·축(소)·인(호랑이)·묘(토끼)·진(큰도마뱀/용)·사(뱀)·오(말)·미(양) + 사슴
-      function buildAnimal(kind) {
-        const g = new THREE.Group();
-        const legs = [];
-        if (kind === 'tiger') {
-          const belly = new THREE.MeshStandardMaterial({ color: 0xf5ebd6, roughness: 0.88 });
-          const chest = new THREE.Mesh(new THREE.SphereGeometry(0.26, 14, 12), tigerFurMat);
-          chest.scale.set(0.95, 0.95, 1.35); chest.position.set(0, 0.66, 0.20); chest.castShadow = true;
-          const hip = new THREE.Mesh(new THREE.SphereGeometry(0.23, 14, 12), tigerFurMat);
-          hip.scale.set(0.9, 0.92, 1.35); hip.position.set(0, 0.65, -0.22); hip.castShadow = true;
-          const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.21, 0.28, 10), tigerFurMat);
-          neck.position.set(0, 0.74, 0.45); neck.rotation.x = 0.75;
-          const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 14, 14), tigerFurMat);
-          head.position.set(0, 0.80, 0.62); head.scale.set(1.02, 0.9, 1.08); head.castShadow = true;
-          const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 10), belly);
-          muzzle.position.set(0, 0.74, 0.78); muzzle.scale.set(1.1, 0.8, 1.0);
-          const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 6), animalEyeMat); eyeL.position.set(-0.07, 0.84, 0.76);
-          const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 6), animalEyeMat); eyeR.position.set(0.07, 0.84, 0.76);
-          const earL = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.08, 6), tigerFurMat); earL.position.set(-0.11, 0.96, 0.58);
-          const earR = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.08, 6), tigerFurMat); earR.position.set(0.11, 0.96, 0.58);
-          const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.032, 0.62, 6, 8), tigerFurMat);
-          tail.position.set(0, 0.58, -0.72); tail.rotation.x = -0.95;
-          [[-0.14, 0.30], [0.14, 0.30], [-0.14, -0.30], [0.14, -0.30]].forEach(([lx, lz]) => {
-            const lg = new THREE.Group(); lg.position.set(lx, 0.52, lz);
-            const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.24, 6, 8), tigerFurMat); upper.position.y = -0.14; upper.castShadow = true;
-            const lower = new THREE.Mesh(new THREE.CapsuleGeometry(0.048, 0.22, 6, 8), tigerFurMat); lower.position.y = -0.36; lower.castShadow = true;
-            lg.add(upper, lower); g.add(lg); legs.push(lg);
-          });
-          const fangL = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.11, 5), new THREE.MeshStandardMaterial({ color: 0xfef9c3 }));
-          fangL.rotation.x = Math.PI; fangL.position.set(-0.04, 0.68, 0.80);
-          const fangR = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.11, 5), new THREE.MeshStandardMaterial({ color: 0xfef9c3 }));
-          fangR.rotation.x = Math.PI; fangR.position.set(0.04, 0.68, 0.80);
-          g.add(chest, hip, neck, head, muzzle, eyeL, eyeR, earL, earR, tail, fangL, fangR);
-        } else if (kind === 'mammoth') {
-          const mamMat = new THREE.MeshStandardMaterial({ map: makeFurTex('#4a3022', 'fur'), roughness: 0.94 });
-          const tuskMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.55 });
-          const body = new THREE.Mesh(new THREE.SphereGeometry(0.95, 16, 14), mamMat);
-          body.scale.set(0.92, 1.05, 1.38); body.position.set(0, 1.95, 0); body.castShadow = true;
-          const hump = new THREE.Mesh(new THREE.SphereGeometry(0.62, 12, 10), mamMat);
-          hump.position.set(0, 2.55, 0.55); hump.castShadow = true;
-          const head = new THREE.Mesh(new THREE.SphereGeometry(0.54, 14, 12), mamMat);
-          head.position.set(0, 2.35, 1.25); head.castShadow = true;
-          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.16, 1.45, 8), mamMat);
-          trunk.position.set(0, 1.55, 1.72); trunk.rotation.x = 0.25;
-          const tuskL = new THREE.Mesh(new THREE.ConeGeometry(0.07, 1.45, 8), tuskMat);
-          tuskL.position.set(-0.34, 1.95, 1.95); tuskL.rotation.x = 1.2; tuskL.rotation.z = 0.2;
-          const tuskR = new THREE.Mesh(new THREE.ConeGeometry(0.07, 1.45, 8), tuskMat);
-          tuskR.position.set(0.34, 1.95, 1.95); tuskR.rotation.x = 1.2; tuskR.rotation.z = -0.2;
-          [[-0.50, 0.65], [0.50, 0.65], [-0.50, -0.65], [0.50, -0.65]].forEach(([lx, lz]) => {
-            const lg = new THREE.Group(); lg.position.set(lx, 1.35, lz);
-            const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.23, 1.35, 8), mamMat);
-            seg.position.y = -0.68; seg.castShadow = true;
-            lg.add(seg); g.add(lg); legs.push(lg);
-          });
-          g.add(body, hump, head, trunk, tuskL, tuskR);
-        } else if (kind === 'ox') {
-          const hornM = new THREE.MeshStandardMaterial({ color: 0xd6d3d1, roughness: 0.7 });
-          const chest = new THREE.Mesh(new THREE.SphereGeometry(0.38, 14, 12), oxFurMat);
-          chest.scale.set(0.95, 1.0, 1.4); chest.position.set(0, 0.94, 0.25); chest.castShadow = true;
-          const hip = new THREE.Mesh(new THREE.SphereGeometry(0.33, 14, 12), oxFurMat);
-          hip.scale.set(0.9, 0.95, 1.3); hip.position.set(0, 0.91, -0.25); hip.castShadow = true;
-          const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 12), oxFurMat);
-          head.position.set(0, 0.96, 0.75); head.scale.set(0.92, 0.92, 1.28);
-          const hL = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.28, 6), hornM); hL.position.set(-0.18, 1.15, 0.74); hL.rotation.z = 0.65;
-          const hR = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.28, 6), hornM); hR.position.set(0.18, 1.15, 0.74); hR.rotation.z = -0.65;
-          [[-0.20, 0.42], [0.20, 0.42], [-0.20, -0.42], [0.20, -0.42]].forEach(([lx, lz]) => {
-            const lg = new THREE.Group(); lg.position.set(lx, 0.70, lz);
-            const seg = new THREE.Mesh(new THREE.CapsuleGeometry(0.072, 0.56, 6, 8), oxFurMat); seg.position.y = -0.34; seg.castShadow = true;
-            const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.08, 8), hoofMat); hoof.position.y = -0.66;
-            lg.add(seg, hoof); g.add(lg); legs.push(lg);
-          });
-          g.add(chest, hip, head, hL, hR);
-        } else if (kind === 'horse') {
-          const mane = new THREE.MeshStandardMaterial({ color: 0x1c1917, roughness: 0.9 });
-          const chest = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 12), horseFurMat);
-          chest.scale.set(0.88, 0.95, 1.35); chest.position.set(0, 1.06, 0.24); chest.castShadow = true;
-          const hip = new THREE.Mesh(new THREE.SphereGeometry(0.27, 14, 12), horseFurMat);
-          hip.scale.set(0.88, 0.95, 1.35); hip.position.set(0, 1.06, -0.24); hip.castShadow = true;
-          const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.17, 0.60, 10), horseFurMat);
-          neck.position.set(0, 1.34, 0.50); neck.rotation.x = 0.48;
-          const head = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), horseFurMat);
-          head.position.set(0, 1.58, 0.70); head.scale.set(0.78, 0.85, 1.65);
-          const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.016, 6, 6), animalEyeMat); eyeL.position.set(-0.08, 1.61, 0.74);
-          const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.016, 6, 6), animalEyeMat); eyeR.position.set(0.08, 1.61, 0.74);
-          const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.042, 0.60, 6, 8), mane);
-          tail.position.set(0, 0.88, -0.68); tail.rotation.x = -0.3;
-          [[-0.16, 0.40], [0.16, 0.40], [-0.16, -0.40], [0.16, -0.40]].forEach(([lx, lz]) => {
-            const lg = new THREE.Group(); lg.position.set(lx, 0.86, lz);
-            const seg = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.72, 6, 8), horseFurMat); seg.position.y = -0.42; seg.castShadow = true;
-            const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.07, 8), hoofMat); hoof.position.y = -0.82;
-            lg.add(seg, hoof); g.add(lg); legs.push(lg);
-          });
-          g.add(chest, hip, neck, head, eyeL, eyeR, tail);
-        } else if (kind === 'sheep') {
-          const face = new THREE.MeshStandardMaterial({ color: 0x3f3a36, roughness: 0.85 });
-          const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.45, 10, 14), woolMat);
-          body.rotation.x = Math.PI / 2; body.position.y = 0.56; body.scale.set(1.05, 1.0, 0.95); body.castShadow = true;
-          const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 0.22, 10), woolMat);
-          neck.position.set(0, 0.66, 0.30); neck.rotation.x = 0.55;
-          const head = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 12), face);
-          head.position.set(0, 0.72, 0.44); head.scale.set(0.80, 0.85, 1.32);
-          const earL = new THREE.Mesh(new THREE.CapsuleGeometry(0.025, 0.08, 4, 6), face); earL.position.set(-0.11, 0.74, 0.40); earL.rotation.z = 1.1;
-          const earR = new THREE.Mesh(new THREE.CapsuleGeometry(0.025, 0.08, 4, 6), face); earR.position.set(0.11, 0.74, 0.40); earR.rotation.z = -1.1;
-          const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 6), animalEyeMat); eyeL.position.set(-0.06, 0.75, 0.52);
-          const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 6), animalEyeMat); eyeR.position.set(0.06, 0.75, 0.52);
-          [[-0.12, 0.20], [0.12, 0.20], [-0.12, -0.20], [0.12, -0.20]].forEach(([lx, lz]) => {
-            const lg = new THREE.Group(); lg.position.set(lx, 0.42, lz);
-            const seg = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, 0.32, 6, 8), face); seg.position.y = -0.20; seg.castShadow = true;
-            const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.038, 0.05, 8), hoofMat); hoof.position.y = -0.39;
-            lg.add(seg, hoof); g.add(lg); legs.push(lg);
-          });
-          g.add(body, neck, head, earL, earR, eyeL, eyeR);
-        } else if (kind === 'rabbit') {
-          const body = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 12), rabbitFurMat);
-          body.position.y = 0.14; body.scale.set(0.82, 0.88, 1.38); body.castShadow = true;
-          const haunchL = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), rabbitFurMat); haunchL.position.set(-0.06, 0.10, -0.07);
-          const haunchR = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), rabbitFurMat); haunchR.position.set(0.06, 0.10, -0.07);
-          const head = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), rabbitFurMat);
-          head.position.set(0, 0.23, 0.15); head.scale.set(0.88, 0.9, 1.15);
-          const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.011, 6, 6), animalEyeMat); eyeL.position.set(-0.045, 0.25, 0.21);
-          const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.011, 6, 6), animalEyeMat); eyeR.position.set(0.045, 0.25, 0.21);
-          const eL = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.13, 4, 6), rabbitFurMat); eL.position.set(-0.035, 0.35, 0.12); eL.rotation.x = -0.25;
-          const eR = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.13, 4, 6), rabbitFurMat); eR.position.set(0.035, 0.35, 0.12); eR.rotation.x = -0.25;
-          const tail = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), woolMat); tail.position.set(0, 0.12, -0.17);
-          g.add(body, haunchL, haunchR, head, eyeL, eyeR, eL, eR, tail);
-        } else if (kind === 'rat') {
-          const fur = new THREE.MeshStandardMaterial({ color: 0x6b635b, roughness: 0.9 });
-          const body = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), fur);
-          body.position.y = 0.06; body.scale.set(0.8, 0.75, 1.55);
-          const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.014, 0.18, 6), fur);
-          tail.rotation.x = Math.PI / 2; tail.position.set(0, 0.04, -0.15);
-          g.add(body, tail);
-        } else if (kind === 'snake') {
-          const scaleM = new THREE.MeshStandardMaterial({ color: 0x3f6212, roughness: 0.55 });
-          for (let s = 0; s < 7; s++) {
-            const seg = new THREE.Mesh(new THREE.SphereGeometry(0.048 - s * 0.005, 8, 8), scaleM);
-            seg.position.set(Math.sin(s * 0.9) * 0.08, 0.04, -s * 0.14);
-            g.add(seg); legs.push(seg);
-          }
-        } else if (kind === 'dragon') {
-          const scaleM = new THREE.MeshStandardMaterial({ color: 0x365314, roughness: 0.65 });
-          const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.65, 8, 10), scaleM);
-          body.rotation.x = Math.PI / 2; body.position.y = 0.24; body.castShadow = true;
-          const head = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.34, 6), scaleM);
-          head.rotation.x = Math.PI / 2; head.position.set(0, 0.28, 0.52);
-          const tail = new THREE.Mesh(new THREE.ConeGeometry(0.10, 0.75, 6), scaleM);
-          tail.rotation.x = -Math.PI / 2; tail.position.set(0, 0.20, -0.68);
-          [[-0.16, 0.22], [0.16, 0.22], [-0.16, -0.22], [0.16, -0.22]].forEach(([lx, lz]) => {
-            const lg = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.18, 6, 8), scaleM);
-            lg.position.set(lx, 0.14, lz);
-            g.add(lg); legs.push(lg);
-          });
-          g.add(body, head, tail);
-        } else {
-          // 야생 꽃사슴 (가느다란 목·주둥이·갈래 뿔·점박이 털·굽 다리)
-          const horn = new THREE.MeshStandardMaterial({ color: 0xd6cfc2, roughness: 0.7 });
-          const belly = new THREE.MeshStandardMaterial({ color: 0xf5eedc, roughness: 0.88 });
-          const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.21, 0.62, 10, 14), deerFurMat);
-          body.rotation.x = Math.PI / 2; body.position.y = 0.78; body.scale.set(0.9, 1.0, 1.0); body.castShadow = true;
-          const chest = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), belly);
-          chest.position.set(0, 0.74, 0.28);
-          const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.12, 0.44, 10), deerFurMat);
-          neck.position.set(0, 1.04, 0.36); neck.rotation.x = 0.38; neck.castShadow = true;
-          const head = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), deerFurMat);
-          head.position.set(0, 1.24, 0.48); head.scale.set(0.78, 0.85, 1.48);
-          const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.015, 6, 6), animalEyeMat); eyeL.position.set(-0.06, 1.27, 0.54);
-          const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.015, 6, 6), animalEyeMat); eyeR.position.set(0.06, 1.27, 0.54);
-          const earL = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.12, 6), deerFurMat); earL.position.set(-0.09, 1.32, 0.40); earL.rotation.z = 0.65;
-          const earR = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.12, 6), deerFurMat); earR.position.set(0.09, 1.32, 0.40); earR.rotation.z = -0.65;
-          const antL = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.30, 5), horn); antL.position.set(-0.06, 1.40, 0.45); antL.rotation.z = 0.25;
-          const antR = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.30, 5), horn); antR.position.set(0.06, 1.40, 0.45); antR.rotation.z = -0.25;
-          [[-0.11, 0.26], [0.11, 0.26], [-0.11, -0.26], [0.11, -0.26]].forEach(([lx, lz]) => {
-            const lg = new THREE.Group(); lg.position.set(lx, 0.62, lz);
-            const seg = new THREE.Mesh(new THREE.CapsuleGeometry(0.038, 0.56, 6, 8), deerFurMat); seg.position.y = -0.30; seg.castShadow = true;
-            const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.034, 0.05, 8), hoofMat); hoof.position.y = -0.60;
-            lg.add(seg, hoof); g.add(lg); legs.push(lg);
-          });
-          g.add(body, chest, neck, head, eyeL, eyeR, earL, earR, antL, antR);
-        }
-        return { root: g, legs };
-      }
-
-      const animalCounts = {
-        rat: 6, rabbit: 10, deer: 7, sheep: 6, horse: 4, ox: 3, dragon: 2, snake: 3, tiger: 3, mammoth: 4
-      };
-      Object.entries(animalCounts).forEach(([kind, count]) => {
-        for (let c = 0; c < count; c++) {
-          let ax, az;
-          if (c % 2 === 0) {
-            const minD = (kind === 'tiger' || kind === 'ox') ? 18 : 8;
-            const maxD = (kind === 'tiger' || kind === 'horse') ? 65 : 55;
-            const ang = Math.random() * Math.PI * 2;
-            const dist = minD + Math.random() * (maxD - minD);
-            ax = originW.x + Math.cos(ang) * dist;
-            az = originW.z + Math.sin(ang) * dist;
-          } else {
-            ax = (Math.random() - 0.5) * 2 * worldHalfW;
-            az = (Math.random() - 0.5) * 2 * worldHalfH;
-          }
-          if (getHeightAtWorld(ax, az) > 0.7) {
-            const anim = buildAnimal(kind);
-            scene.add(anim.root);
-            const isPred = kind === 'tiger' || kind === 'snake';
-            wildlife.push({
-              kind, x: ax, z: az, vx: 0, vz: 0, angle: Math.random() * 6.28,
-              phase: Math.random() * 10, timer: 0, mesh: anim,
-              hp: isPred ? 100 : 40, dead: false, attackCd: 0
-            });
-          }
-        }
-      });
-
-      // 바람에 날리는 풀씨/공기 입자
-      const pGeo = new THREE.BufferGeometry();
-      const pPos = [];
-      for (let i = 0; i < 180; i++) {
-        pPos.push(originW.x + (Math.random() - 0.5) * 90, 2 + Math.random() * 18, originW.z + (Math.random() - 0.5) * 90);
-      }
-      pGeo.setAttribute('position', new THREE.Float32BufferAttribute(pPos, 3));
-      windPollen = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0xfef9c3, size: 0.16, transparent: true, opacity: 0.65 }));
-      scene.add(windPollen);
-
-      // 1턴 외곽 가시덤불 울타리 배치
-      const fenceMat = new THREE.MeshStandardMaterial({ color: 0x3b2f21, roughness: 0.95 });
-      for (let f = 0; f < 10; f++) {
-        const ang = (f / 10) * Math.PI * 1.3 - 0.6;
-        const fx = originW.x + Math.cos(ang) * 9.5;
-        const fz = originW.z + Math.sin(ang) * 9.5;
-        const fy = getHeightAtWorld(fx, fz);
-        if (fy > 0.6) {
-          const stake = new THREE.Mesh(new THREE.ConeGeometry(0.18, 1.35, 5), fenceMat);
-          stake.position.set(fx, fy + 0.65, fz);
-          stake.rotation.z = (Math.random() - 0.5) * 0.35;
-          stake.castShadow = true;
-          scene.add(stake);
-          obstacles.push({ x: fx, z: fz, r: 0.65 });
-        }
-      }
-      window.discoveredFire = false;
-      window.spawnCampfire = function(fx, fz) {
-        if (window.discoveredFire) return;
-        window.discoveredFire = true;
-        const fy = getHeightAtWorld(fx, fz);
-        const fg = new THREE.Group();
-        for (let k = 0; k < 4; k++) {
-          const log = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 1.4, 6), trunkMat);
-          log.rotation.z = Math.PI / 2;
-          log.rotation.y = (k * Math.PI) / 4;
-          log.position.y = 0.12;
-          fg.add(log);
-        }
-        fireLight = new THREE.PointLight(0xf97316, 4.5, 24);
-        fireLight.position.set(0, 1.0, 0);
-        fg.add(fireLight);
-        const flameMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
-        for (let p = 0; p < 5; p++) {
-          const fm = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.55, 6), flameMat);
-          fm.position.set(0, 0.35, 0);
-          fg.add(fm);
-          fireParticles.push({ mesh: fm, baseX: 0, baseY: 0.35, baseZ: 0, phase: p * 0.6 });
-        }
-        fg.position.set(fx, fy, fz);
-        scene.add(fg);
-        obstacles.push({ x: fx, z: fz, r: 1.1 });
-      };
-      // 1턴 외곽 방어용 윤번 화톳불(검치호 접근 차단)
-      window.spawnCampfire(originW.x + 5.2, originW.z - 4.2);
-
-      // 산기슭 바위 동굴 (거친 화강암 아치 + 종유석·석순·이끼 바위, 전 세계 4곳 미리 배치)
-      const darkStoneMat = new THREE.MeshStandardMaterial({ map: realRockTex, color: 0x3b3834, roughness: 0.98 });
-      const innerRockMat = new THREE.MeshStandardMaterial({ map: realRockTex, color: 0x1c1b19, roughness: 1.0 });
-      const caveSpots = [
-        [originW.x + 22, originW.z - 18, -0.6],
-        [gridToWorld(41, 20).x + 12, gridToWorld(41, 20).z - 10, 0.4],
-        [gridToWorld(49, 25).x - 14, gridToWorld(49, 25).z + 12, 1.1],
-        [gridToWorld(10, 22).x + 10, gridToWorld(10, 22).z - 15, -1.2]
-      ];
-      caveSpots.forEach(([caveX, caveZ, rotY]) => {
-        const caveY = getHeightAtWorld(caveX, caveZ);
-        if (caveY < 1.0) return;
-        const caveGroup = new THREE.Group();
-        for (let d = 0; d <= 16; d += 3.0) {
-          const w = 2.9 - d * 0.05;
-          const h = 2.3 - d * 0.04;
-          const mat = d > 4 ? innerRockMat : darkStoneMat;
-          const leftWall = new THREE.Mesh(makeJaggedRockGeo(1.9), mat);
-          leftWall.position.set(-w, h * 0.58, -d); leftWall.scale.set(1.25, 1.55, 1.8); leftWall.castShadow = true;
-          const rightWall = new THREE.Mesh(makeJaggedRockGeo(1.9), mat);
-          rightWall.position.set(w, h * 0.58, -d); rightWall.scale.set(1.25, 1.55, 1.8); rightWall.castShadow = true;
-          const roof = new THREE.Mesh(makeJaggedRockGeo(2.1), mat);
-          roof.position.set(0, h * 1.45, -d); roof.scale.set(2.2, 0.9, 1.9); roof.castShadow = true;
-          caveGroup.add(leftWall, rightWall, roof);
-          if (d > 2 && d < 15) {
-            const stalactite = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.65 + Math.random() * 0.55, 7), mat);
-            stalactite.rotation.x = Math.PI;
-            stalactite.position.set((Math.random() - 0.5) * 2.1, h * 1.15, -d);
-            const stalagmite = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.45 + Math.random() * 0.4, 7), mat);
-            stalagmite.position.set((Math.random() - 0.5) * 1.9, 0.25, -d - 0.5);
-            caveGroup.add(stalactite, stalagmite);
-          }
-        }
-        const backWall = new THREE.Mesh(makeJaggedRockGeo(3.3), innerRockMat);
-        backWall.position.set(0, 1.8, -18.5); backWall.scale.set(1.8, 1.35, 1.2);
-        caveGroup.add(backWall);
-        caveGroup.position.set(caveX, caveY - 0.35, caveZ);
-        caveGroup.rotation.y = rotY;
-        scene.add(caveGroup);
-        obstacles.push({ x: caveX - 2.4, z: caveZ, r: 1.8 });
-        obstacles.push({ x: caveX + 2.4, z: caveZ, r: 1.8 });
-        for (let d = 3; d <= 18; d += 3) {
-          const wxL = caveX + Math.cos(rotY) * (-2.8) + Math.sin(rotY) * (-d);
-          const wzL = caveZ - Math.sin(rotY) * (-2.8) + Math.cos(rotY) * (-d);
-          const wxR = caveX + Math.cos(rotY) * (2.8) + Math.sin(rotY) * (-d);
-          const wzR = caveZ - Math.sin(rotY) * (2.8) + Math.cos(rotY) * (-d);
-          obstacles.push({ x: wxL, z: wzL, r: 1.6 }, { x: wxR, z: wzR, r: 1.6 });
-        }
-      });
-
-      // 원시 인류 3D 캐릭터 생성 (남녀 2명: 아란 & 리나 — 서로 마주 보며 시작)
-      const people = world.people || [];
-      for (const p of people) {
-        const isFemale = p.sex === 'F';
-        const basePos = gridToWorld(p.c, p.r);
-        const startX = basePos.x + (p.id === 1 ? -1.4 : 1.1);
-        const startZ = basePos.z + (p.id === 1 ? 1.5 : -1.2);
-        const mesh = build3DHuman(isFemale);
-        scene.add(mesh.root);
-
+      initWorldObjects();
+      world.people.forEach((p, idx) => {
         agents.push({
-          id: p.id,
-          name: p.name,
-          sex: p.sex || (p.id % 2 === 1 ? 'M' : 'F'),
-          age: p.age,
-          telo: p.telo,
-          energy: p.energy,
-          coop: p.coop,
-          thought: p.thought || '오늘도 무사히 해가 지길...',
-          diary: p.diary || [],
-          x: startX,
-          z: startZ,
-          goalX: startX + (p.id === 1 ? 18 : -18),
-          goalZ: startZ + (p.id === 1 ? -14 : 16),
-          originX: originW.x,
-          originZ: originW.z,
-          vx: 0, vz: 0,
-          angle: p.id === 1 ? Math.atan2(2.5, -2.7) : Math.atan2(-2.5, 2.7),
-          phase: Math.random() * 10,
-          hasSpear: !isFemale,
-          mesh,
-          shout: '',
-          shoutTimer: 0,
-          hunger: 25 + Math.random() * 20,
-          mood: '😊 평온',
-          intent: '자유롭게 주변을 둘러보는 중',
-          huntCount: 0,
-          huntTarget: null
+          ...p,
+          x: 560 + idx * 36,
+          y: 380 + idx * 14,
+          vx: 0, vy: 0, timer: 0,
+          shout: '', shoutTimer: 0,
+          trail: []
         });
-      }
-
-      if (agents.length > 0) {
-        selectedAgent = agents[0];
-        camMode = 'pov';
-        updateButtons();
-        showPersonCard(selectedAgent);
-      }
-
-      // 드래그로 360도 주변 둘러보기
-      const dom = renderer.domElement;
-      dom.addEventListener('pointerdown', (e) => {
-        isDragging = true; lastX = e.clientX; lastY = e.clientY;
       });
-      window.addEventListener('pointerup', () => { isDragging = false; });
-      window.addEventListener('pointermove', (e) => {
-        if (!isDragging) return;
-        const dx = e.clientX - lastX, dy = e.clientY - lastY;
-        lastX = e.clientX; lastY = e.clientY;
-        lookYawOffset -= dx * 0.0055;
-        lookPitch = Math.max(-0.55, Math.min(0.65, lookPitch - dy * 0.004));
-      });
-      window.addEventListener('resize', () => {
-        const nw = mount.clientWidth, nh = mount.clientHeight;
-        if (!nw || !nh) return;
-        camera.aspect = nw / nh;
-        camera.updateProjectionMatrix();
-        renderer.setSize(nw, nh);
-      });
-    }
 
-    function build3DHuman(isFemale) {
-      const root = new THREE.Group();
-      const skinMat = new THREE.MeshStandardMaterial({ color: isFemale ? 0xe8bc9c : 0xd9a684, roughness: 0.65, metalness: 0.02 });
-      const outfitMat = new THREE.MeshStandardMaterial({ color: isFemale ? 0x8f4726 : 0x6b3b20, roughness: 0.88 });
-      const beltMat = new THREE.MeshStandardMaterial({ color: 0x3f2414, roughness: 0.9 });
-      const hairMat = new THREE.MeshStandardMaterial({ color: 0x1e1815, roughness: 0.82 });
-      const eyeMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.2 });
-
-      // 실제 인체 비율 기반 관절 구조 (키 약 1.72m / 여성 1.63m)
-      const hScale = isFemale ? 0.94 : 1.0;
-
-      // 다리 (허벅지 + 종아리 + 발)
-      function makeLeg(side) {
-        const hip = new THREE.Group();
-        hip.position.set(side * (isFemale ? 0.095 : 0.105), 0.86, 0);
-        const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.072, 0.34, 6, 12), skinMat);
-        thigh.position.y = -0.21; thigh.castShadow = true;
-        const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.054, 0.34, 6, 12), skinMat);
-        shin.position.y = -0.60; shin.castShadow = true;
-        const foot = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.06, 0.20), skinMat);
-        foot.position.set(0, -0.82, 0.045); foot.castShadow = true;
-        hip.add(thigh, shin, foot);
-        return hip;
-      }
-      const legL = makeLeg(-1);
-      const legR = makeLeg(1);
-
-      // 골반 & 가죽 치마/하의
-      const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(isFemale ? 0.145 : 0.15, isFemale ? 0.17 : 0.16, 0.26, 14), outfitMat);
-      pelvis.position.y = 0.88; pelvis.scale.z = 0.78; pelvis.castShadow = true;
-
-      const belt = new THREE.Mesh(new THREE.CylinderGeometry(isFemale ? 0.135 : 0.145, isFemale ? 0.145 : 0.15, 0.06, 14), beltMat);
-      belt.position.y = 0.99; belt.scale.z = 0.78;
-
-      // 상체 (허리~가슴~어깨 자연스러운 테이퍼)
-      const torso = new THREE.Mesh(
-        new THREE.CylinderGeometry(isFemale ? 0.155 : 0.185, isFemale ? 0.125 : 0.145, 0.44, 16),
-        outfitMat
-      );
-      torso.position.y = 1.21; torso.scale.z = 0.68; torso.castShadow = true;
-
-      // 쇄골·어깨선 (피부 노출된 원시 가죽 튜닉 느낌)
-      const shoulders = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, isFemale ? 0.22 : 0.28, 6, 12), skinMat);
-      shoulders.rotation.z = Math.PI / 2;
-      shoulders.position.y = 1.40; shoulders.scale.z = 0.85; shoulders.castShadow = true;
-
-      // 목
-      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.062, 0.14, 12), skinMat);
-      neck.position.y = 1.49;
-
-      // 팔 (어깨 + 상완 + 전완 + 손)
-      function makeArm(side) {
-        const sh = new THREE.Group();
-        sh.position.set(side * (isFemale ? 0.185 : 0.22), 1.39, 0);
-        const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.048, 0.24, 6, 10), skinMat);
-        upper.position.y = -0.15; upper.castShadow = true;
-        const fore = new THREE.Mesh(new THREE.CapsuleGeometry(0.040, 0.23, 6, 10), skinMat);
-        fore.position.set(0, -0.40, 0.02); fore.castShadow = true;
-        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 10), skinMat);
-        hand.position.set(0, -0.55, 0.03); hand.scale.set(0.85, 1.2, 0.7);
-        sh.add(upper, fore, hand);
-        return sh;
-      }
-      const armL = makeArm(-1);
-      const armR = makeArm(1);
-
-      if (!isFemale) {
-        const spear = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.016, 0.022, 1.95, 8),
-          new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 })
-        );
-        spear.position.set(0, -0.35, 0.22);
-        spear.rotation.x = 0.35;
-        const tip = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.14, 6), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.5 }));
-        tip.position.y = 1.02;
-        spear.add(tip);
-        armR.add(spear);
-      }
-
-      // 머리 + 얼굴 윤곽 + 이목구비 + 자연스러운 머리카락
-      const headGroup = new THREE.Group();
-      headGroup.position.set(0, 1.63, 0.01);
-
-      const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.115, 18, 18), skinMat);
-      cranium.scale.set(0.92, 1.08, 0.98); cranium.castShadow = true;
-      const jaw = new THREE.Mesh(new THREE.SphereGeometry(0.088, 14, 14), skinMat);
-      jaw.position.set(0, -0.045, 0.02); jaw.scale.set(0.84, 0.85, 0.88);
-      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.045, 8), skinMat);
-      nose.rotation.x = Math.PI * 0.42; nose.position.set(0, -0.01, 0.115);
-
-      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.013, 8, 8), eyeMat);
-      eyeL.position.set(-0.038, 0.015, 0.102);
-      const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.013, 8, 8), eyeMat);
-      eyeR.position.set(0.038, 0.015, 0.102);
-
-      // 머리카락
-      const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.122, 16, 16, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat);
-      hairCap.position.set(0, 0.015, -0.01); hairCap.scale.set(0.95, 1.06, 1.02);
-      headGroup.add(cranium, jaw, nose, eyeL, eyeR, hairCap);
-
-      if (isFemale) {
-        const backHair = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.28, 6, 12), hairMat);
-        backHair.position.set(0, -0.14, -0.075); backHair.scale.set(1.15, 1.0, 0.65);
-        headGroup.add(backHair);
-      }
-
-      // 오른손에 든 원시 나무창 + 돌 창촉
-      const spearShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.018, 1.48, 6), new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 }));
-      spearShaft.rotation.x = Math.PI / 2 - 0.18;
-      spearShaft.position.set(0.02, -0.48, 0.25);
-      const spearTip = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.14, 4), new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.6 }));
-      spearTip.rotation.x = Math.PI / 2 - 0.18;
-      spearTip.position.set(0.02, -0.34, 1.00);
-      armR.add(spearShaft, spearTip);
-
-      root.add(legL, legR, pelvis, belt, torso, shoulders, neck, armL, armR, headGroup);
-      root.scale.setScalar(hScale);
-      return { root, legL, legR, armL, armR, head: headGroup };
-    }
-
-    function updateAgents3D() {
-      const hNow = new Date().getHours();
-      const isNightNow = hNow < 6 || hNow >= 20;
-
-      for (const a of agents) {
-        a.hunger = Math.min(100, (a.hunger || 30) + 0.012);
-        const partner = agents.find(p => p.id !== a.id);
-        const pDist = partner ? Math.hypot(partner.x - a.x, partner.z - a.z) : 0;
-        const predator = wildlife.find(w => !w.dead && (w.kind === 'tiger' || w.kind === 'snake') && Math.hypot(w.x - a.x, w.z - a.z) < 16);
-
-        // 자유의지 + 감정에 따른 스스로 판단
-        if (!a.stateTimer || a.stateTimer <= 0 || predator) {
-          a.isResting = false;
-          a.huntTarget = null;
-
-          if (predator && (a.energy || 95) <= 45) {
-            a.mood = '🏃 긴급 도피';
-            a.intent = '부상 상태에서 위험한 짐승을 피해 도주 중';
-            a.thought = '큰 이빨... 피가 난다. 도망간다.';
-            const awayAng = Math.atan2(a.x - predator.x, a.z - predator.z);
-            a.vx = Math.sin(awayAng) * 0.072;
-            a.vz = Math.cos(awayAng) * 0.072;
-            a.stateTimer = 90;
-          } else if (predator) {
-            a.stateTimer = 40;
-          } else if (a.hunger > 55) {
-            const prey = wildlife.find(w => (w.kind === 'deer' || w.kind === 'rabbit' || w.kind === 'sheep') && Math.hypot(w.x - a.x, w.z - a.z) < 55);
-            if (prey) {
-              a.huntTarget = prey;
-              a.mood = '🔥 사냥 본능';
-              a.intent = `${prey.kind === 'deer' ? '사슴' : (prey.kind === 'rabbit' ? '토끼' : '산양')} 추적 중`;
-              a.thought = '배고프다... 움직이는 고기. 쫓는다.';
-              a.stateTimer = 180;
-            } else {
-              a.mood = '😋 배고픔';
-              a.intent = '먹을 열매·풀뿌리 찾는 중';
-              a.thought = '배고프다... 먹을 것. 열매 어디.';
-              const ang = a.angle + (Math.random() - 0.5) * 1.8;
-              a.vx = Math.sin(ang) * 0.045;
-              a.vz = Math.cos(ang) * 0.045;
-              a.stateTimer = 150;
-            }
-          } else if (isNightNow) {
-            a.mood = '😴 추위·졸림';
-            if (!window.discoveredFire && Math.random() < 0.08) {
-              window.spawnCampfire(a.x + 1.2, a.z + 1.2);
-              a.mood = '🔥 불 발견!';
-              a.intent = '마른 나무와 돌을 부딪혀 스스로 불을 피움!';
-              a.thought = '뜨겁다! 밝다! 추위 물러간다!';
-              a.shout = '우-아! 불! 불!!';
-              a.shoutTimer = 200;
-            } else {
-              a.intent = window.discoveredFire ? '스스로 피운 모닥불 곁에서 추위를 피하는 중' : '어둠과 추위를 피해 동료 곁으로 모이는 중';
-              a.thought = window.discoveredFire ? '불 따뜻하다. 안전하다.' : (partner && pDist > 6 ? `어둡다. 추워. ${partner.name} 옆으로.` : '춥다... 마른 나무... 돌...');
-            }
-            if (partner && pDist > 6) {
-              const pAng = Math.atan2(partner.x - a.x, partner.z - a.z);
-              a.vx = Math.sin(pAng) * 0.04;
-              a.vz = Math.cos(pAng) * 0.04;
-            } else {
-              a.isResting = true; a.vx = 0; a.vz = 0;
-            }
-            a.stateTimer = 180;
-          } else if (partner && pDist > 26 && Math.random() < 0.45) {
-            a.mood = '💛 무리 본능';
-            a.intent = `${partner.name} 냄새·소리를 따라가는 중`;
-            a.thought = `${partner.name} 어디... 혼자 무섭다. 같이.`;
-            const pAng = Math.atan2(partner.x - a.x, partner.z - a.z);
-            a.vx = Math.sin(pAng) * 0.045;
-            a.vz = Math.cos(pAng) * 0.045;
-            a.stateTimer = 160;
-          } else {
-            a.isResting = Math.random() < 0.25;
-            a.mood = a.isResting ? '🌿 휴식' : '😊 평온';
-            a.intent = a.isResting ? '바위·나무 아래서 숨 고르는 중' : '발길 닿는 대로 주변 배회 중';
-            a.thought = a.isResting ? '배부르다. 따뜻하다. 쉰다.' : '저 앞... 무엇? 냄새... 따라간다.';
-            a.stateTimer = 140 + Math.floor(Math.random() * 240);
-            if (!a.isResting) {
-              const ang = a.angle + (Math.random() - 0.5) * 1.6;
-              const spdTarget = 0.03 + Math.random() * 0.035;
-              a.vx = Math.sin(ang) * spdTarget;
-              a.vz = Math.cos(ang) * spdTarget;
-            } else {
-              a.vx = 0; a.vz = 0;
-            }
-          }
-        }
-        a.stateTimer--;
-
-        // 사냥 추적 중이면 실시간 추격 & 포획 판정
-        if (a.huntTarget) {
-          const tx = a.huntTarget.x;
-          const tz = a.huntTarget.z;
-          const hDist = Math.hypot(tx - a.x, tz - a.z);
-          const hAng = Math.atan2(tx - a.x, tz - a.z);
-          a.vx = Math.sin(hAng) * 0.068;
-          a.vz = Math.cos(hAng) * 0.068;
-          if (hDist < 2.2) {
-            a.hunger = Math.max(5, a.hunger - 55);
-            a.energy = Math.min(100, (a.energy || 95) + 4);
-            a.huntCount = (a.huntCount || 0) + 1;
-            a.mood = '🍖 사냥 성공!';
-            a.intent = `사냥 성공 (${a.huntCount}회) · 고기 확보`;
-            a.thought = '잡았다! 고기. 배부르다.';
-            a.shout = a.sex === 'M' ? '카-루! (잡았다! 고기!)' : '하-온! (먹이!)';
-            a.shoutTimer = 180;
-            a.huntTarget.x += (Math.random() - 0.5) * 60;
-            a.huntTarget.z += (Math.random() - 0.5) * 60;
-            if (getHeightAtWorld(a.huntTarget.x, a.huntTarget.z) < 0.8) {
-              a.huntTarget.x = a.x + 25; a.huntTarget.z = a.z + 25;
-            }
-            a.huntTarget = null;
-            a.stateTimer = 90;
-          }
-        }
-
-        // 채집 중 허기 해소 + 야생 약초/열매로 부상 회복
-        if (!a.huntTarget && a.hunger > 55 && Math.random() < 0.004) {
-          a.hunger = Math.max(15, a.hunger - 30);
-          a.energy = Math.min(100, (a.energy || 85) + 12);
-          a.mood = '🍓 채집 완료';
-          a.thought = '열매. 달다. 기운이 난다.';
-        }
-
-        // 사망 상태면 쓰러진 채 유지
-        if ((a.energy || 0) <= 0) {
-          a.vx = 0; a.vz = 0;
-          a.mood = '💀 사망';
-          a.intent = '야생의 습격으로 쓰러짐';
-          a.mesh.root.rotation.z = Math.PI / 2;
-          continue;
-        }
-
-        // 맹수(호랑이·뱀) 감지 시 인류의 자체 대비·창 반격 또는 도피
-        const threat = wildlife.find(w => !w.dead && (w.kind === 'tiger' || w.kind === 'snake') && Math.hypot(w.x - a.x, w.z - a.z) < 16);
-        if (threat) {
-          const tDist = Math.hypot(threat.x - a.x, threat.z - a.z);
-          const tAng = Math.atan2(threat.x - a.x, threat.z - a.z);
-          if ((a.energy || 95) > 45) {
-            // 창을 쥐고 맞서 대치·반격
-            a.mood = '⚔️ 맹수 대비';
-            a.intent = `${threat.kind === 'tiger' ? '호랑이' : '독사'} 경계·창 방어 중`;
-            a.thought = '큰 이빨... 창을 꽉 쥐자!';
-            if (tDist > 2.5) {
-              a.vx = Math.sin(tAng) * 0.036;
-              a.vz = Math.cos(tAng) * 0.036;
-            } else {
-              a.vx = -Math.sin(tAng) * 0.018;
-              a.vz = -Math.cos(tAng) * 0.018;
-              if (tick % 45 === 0) {
-                threat.hp -= (a.sex === 'M' ? 28 : 20);
-                a.shout = '우-아!! (창으로 찔렀다!)';
-                a.shoutTimer = 110;
-                if (threat.hp <= 0) {
-                  threat.dead = true;
-                  threat.mesh.root.rotation.z = Math.PI / 2;
-                  a.mood = '🛡️ 맹수 처치!';
-                  a.thought = '해냈다... 살아남았어.';
-                  a.shout = '카-루!! (맹수를 물리쳤어!)';
-                  a.shoutTimer = 160;
-                }
-              }
-            }
-          } else {
-            // 체력이 낮으면 전속력으로 도망쳐 살아남으려 함
-            a.mood = '🏃 긴급 도피';
-            a.intent = '부상 상태에서 안전한 곳으로 도주';
-            a.thought = '위험해... 피가 난다. 도망가야 해!';
-            a.vx = -Math.sin(tAng) * 0.072;
-            a.vz = -Math.cos(tAng) * 0.072;
-          }
-        }
-
-        // 사람끼리 몸 통과 금지 + 가까이 있으면 서로 말 걸며 소통!
-        const other = agents.find(o => o.id !== a.id);
-        if (other) {
-          const distOther = Math.hypot(other.x - a.x, other.z - a.z);
-          if (distOther < 0.95 && distOther > 0.001) {
-            a.x -= ((other.x - a.x) / distOther) * (0.95 - distOther) * 0.5;
-            a.z -= ((other.z - a.z) / distOther) * (0.95 - distOther) * 0.5;
-          }
-          if (a.id === 1 && distOther < 14 && tick - lastChatTick > 360) {
-            lastChatTick = tick;
-            const pair = PAIR_DIALOGUES[Math.floor(Math.random() * PAIR_DIALOGUES.length)];
-            a.shout = pair[0];
-            a.shoutTimer = 210;
-            setTimeout(() => {
-              if (other) {
-                other.shout = pair[1];
-                other.shoutTimer = 220;
-              }
-            }, 2200);
-          }
-        }
-
-        const spd = Math.hypot(a.vx, a.vz);
-        let nx = a.x + a.vx;
-        let nz = a.z + a.vz;
-
-        // 나무·바위·모닥불 물체 충돌 처리 (통과 불가 + 자연스럽게 비켜가기)
-        for (const ob of obstacles) {
-          const dx = nx - ob.x;
-          const dz = nz - ob.z;
-          const dist = Math.hypot(dx, dz);
-          const minDist = ob.r + 0.45;
-          if (dist < minDist && dist > 0.0001) {
-            const push = (minDist - dist);
-            nx += (dx / dist) * push;
-            nz += (dz / dist) * push;
-            a.vx += (-dz / dist) * 0.02;
-            a.vz += (dx / dist) * 0.02;
-          }
-        }
-        // 야생동물 몸통과도 겹치지 않게 밀어내기
-        for (const w of wildlife) {
-          const dx = nx - w.x;
-          const dz = nz - w.z;
-          const dist = Math.hypot(dx, dz);
-          const minDist = 0.95;
-          if (dist < minDist && dist > 0.0001) {
-            const push = (minDist - dist);
-            nx += (dx / dist) * push;
-            nz += (dz / dist) * push;
-          }
-        }
-
-        const curH = getHeightAtWorld(a.x, a.z);
-        const nh = getHeightAtWorld(nx, nz);
-        if (nh > 0.45 && Math.abs(nh - curH) <= 0.35) {
-          a.x = nx; a.z = nz;
-        } else {
-          // 바다나 가파른 절벽·경사를 만나면 스스로 다른 방향 선택
-          const turnAng = a.angle + Math.PI * (0.6 + Math.random() * 0.8);
-          a.vx = Math.sin(turnAng) * 0.04;
-          a.vz = Math.cos(turnAng) * 0.04;
-        }
-
-        const wy = Math.max(
-          getHeightAtWorld(a.x, a.z),
-          getHeightAtWorld(a.x + 0.42, a.z),
-          getHeightAtWorld(a.x - 0.42, a.z),
-          getHeightAtWorld(a.x, a.z + 0.42),
-          getHeightAtWorld(a.x, a.z - 0.42)
-        );
-        a.mesh.root.position.set(a.x, wy, a.z);
-
-        if (spd > 0.005) {
-          const targetAngle = Math.atan2(a.vx, a.vz);
-          a.angle = targetAngle;
-          a.mesh.root.rotation.y = targetAngle;
-          a.phase += spd * 2.2;
-          const sw = Math.sin(a.phase) * 0.55;
-          a.mesh.legL.rotation.x = sw;
-          a.mesh.legR.rotation.x = -sw;
-          a.mesh.armL.rotation.x = -sw * 0.7;
-          a.mesh.armR.rotation.x = sw * 0.7;
-        } else {
-          // 서서 쉴 때 팔다리 자연스럽게 원위치
-          a.mesh.legL.rotation.x *= 0.85;
-          a.mesh.legR.rotation.x *= 0.85;
-          a.mesh.armL.rotation.x *= 0.85;
-          a.mesh.armR.rotation.x *= 0.85;
-        }
-        if (a.shoutTimer > 0) a.shoutTimer--;
-
-        // 1인칭 시점일 때는 본인 몸 숨기기(시야 가리지 않게)
-        a.mesh.root.visible = !(camMode === 'pov' && selectedAgent && selectedAgent.id === a.id);
-      }
-    }
-
-    function updateCamera3D() {
-      if (!selectedAgent) return;
-      const ay = getHeightAtWorld(selectedAgent.x, selectedAgent.z);
-
-      if (camMode === 'pov') {
-        const bob = Math.sin(selectedAgent.phase * 1.1) * 0.04;
-        const eyeY = ay + 1.65 + bob;
-        camera.position.set(selectedAgent.x, eyeY, selectedAgent.z);
-        const yaw = selectedAgent.angle + lookYawOffset;
-        const tx = selectedAgent.x + Math.sin(yaw) * 18;
-        const tz = selectedAgent.z + Math.cos(yaw) * 18;
-        const ty = eyeY + Math.sin(lookPitch) * 18;
-        camera.lookAt(tx, ty, tz);
-      } else if (camMode === 'follow') {
-        const yaw = selectedAgent.angle + lookYawOffset;
-        const dist = 12;
-        const fCamX = selectedAgent.x - Math.sin(yaw) * dist;
-        const fCamZ = selectedAgent.z - Math.cos(yaw) * dist;
-        const fGround = getHeightAtWorld(fCamX, fCamZ);
-        camera.position.set(
-          fCamX,
-          Math.max(fGround + 1.2, ay + 7.5 + lookPitch * 6),
-          fCamZ
-        );
-        camera.lookAt(selectedAgent.x, ay + 1.4, selectedAgent.z);
-      } else if (camMode === 'free') {
-        if (!freeCam.initialized) {
-          freeCam.x = selectedAgent.x;
-          freeCam.z = selectedAgent.z + 12;
-          freeCam.flyOffset = 1.7;
-          freeCam.initialized = true;
-        }
-        const yaw = lookYawOffset;
-        const speed = 0.65;
-        if (moveKeys.fwd) { freeCam.x += Math.sin(yaw) * speed; freeCam.z += Math.cos(yaw) * speed; }
-        if (moveKeys.back) { freeCam.x -= Math.sin(yaw) * speed; freeCam.z -= Math.cos(yaw) * speed; }
-        if (moveKeys.left) { freeCam.x += Math.cos(yaw) * speed; freeCam.z -= Math.sin(yaw) * speed; }
-        if (moveKeys.right) { freeCam.x -= Math.cos(yaw) * speed; freeCam.z += Math.sin(yaw) * speed; }
-        if (moveKeys.up) freeCam.flyOffset = Math.min(180, freeCam.flyOffset + 0.6);
-        if (moveKeys.down) freeCam.flyOffset = Math.max(0.8, freeCam.flyOffset - 0.6);
-
-        const groundY = getHeightAtWorld(freeCam.x, freeCam.z);
-        const camY = groundY + freeCam.flyOffset;
-        camera.position.set(freeCam.x, camY, freeCam.z);
-        camera.lookAt(
-          freeCam.x + Math.sin(yaw) * 18,
-          camY + Math.sin(lookPitch) * 18,
-          freeCam.z + Math.cos(yaw) * 18
-        );
-      } else {
-        const [or, oc] = world.meta.origin;
-        const ow = gridToWorld(oc, or);
-        camera.position.set(ow.x + Math.sin(lookYawOffset) * 75, 48 + lookPitch * 25, ow.z + Math.cos(lookYawOffset) * 75);
-        camera.lookAt(ow.x, 2, ow.z);
-      }
-
-      // 수면 아래(바닷속) 잠수 시 푸른 수중 시야 안개 자동 전환
-      const isUnderwater = camera.position.y < WATER_LEVEL - 0.05;
-      if (isUnderwater) {
-        scene.fog.color.setHex(0x08425e);
-        scene.fog.density = 0.022;
-      } else {
-        const hNow = new Date().getHours();
-        const isNightNow = hNow < 6 || hNow >= 20;
-        const isSunsetNow = hNow === 6 || hNow === 18 || hNow === 19;
-        scene.fog.color.setHex(isNightNow ? 0x060d1c : (isSunsetNow ? 0xc47e62 : 0xa5bed0));
-        scene.fog.density = 0.00135;
-      }
-
-      const sub = document.getElementById('subtitleHud');
-      const talking = agents.find(x => x.shoutTimer > 0 && x.shout);
-      if (talking) {
-        sub.style.display = 'block';
-        sub.textContent = `🗣️ ${talking.name}: "${talking.shout}"`;
-      } else {
-        sub.style.display = 'none';
-      }
-      const camGround = getHeightAtWorld(camera.position.x, camera.position.z);
-      const camForest = fbm(camera.position.x * 0.008 + 5.2, camera.position.z * 0.008 + 3.4);
-      const regionTag = window.currentRegionName || '아프리카';
-      const locName = camera.position.y < -0.1
-        ? `🌊 ${regionTag} 앞 바닷속 (수심 ${Math.abs(camera.position.y).toFixed(1)}m)`
-        : (camGround < 1.3 ? `🏖️ ${regionTag} 해변 모래사장`
-        : (camGround > 20 ? `⛰️ ${regionTag} 높은 산맥 능선`
-        : ((camForest > 0.53 || camGround > 8.5) ? `🌲 ${regionTag} 산속 숲` : `🌾 ${regionTag} 초원 들판`)));
-
-      document.getElementById('hudOverlay').textContent =
-        camMode === 'pov'
-          ? `👁️ #${selectedAgent.id} ${selectedAgent.name} · ${locName}`
-          : (camMode === 'follow'
-            ? `🎥 #${selectedAgent.id} ${selectedAgent.name} 추적 · ${locName}`
-            : (camMode === 'free'
-              ? `🧭 자유 탐험 · ${locName} (방향 패드/WASD)`
-              : `🦅 지구 상공 관찰 · 드래그로 산맥·들판·바다 둘러보기`));
-    }
-
-    function animate() {
-      requestAnimationFrame(animate);
-      tick++;
-
-      if (animRunning && world) {
-        try {
-        updateAgents3D();
-
-        // 바다 물결 일렁임
-        if (waterMesh) {
-          const pos = waterMesh.geometry.attributes.position;
-          for (let i = 0; i < pos.count; i++) {
-            const x = pos.getX(i), z = pos.getZ(i);
-            pos.setY(i, Math.sin(x * 0.08 + tick * 0.04) * 0.16 + Math.cos(z * 0.09 + tick * 0.03) * 0.14);
-          }
-          pos.needsUpdate = true;
-        }
-
-        // 모닥불 불꽃 & 빛 흔들림
-        for (const fp of fireParticles) {
-          fp.phase += 0.12;
-          fp.mesh.position.y = fp.baseY + ((fp.phase % 2.4) * 0.5);
-          fp.mesh.position.x = fp.baseX + Math.sin(fp.phase * 2.5) * 0.18;
-          fp.mesh.position.z = fp.baseZ + Math.cos(fp.phase * 2.1) * 0.18;
-          fp.mesh.scale.setScalar(Math.max(0.2, 1.0 - (fp.phase % 2.4) * 0.35));
-        }
-        if (fireLight) {
-          fireLight.intensity = 2.6 + Math.sin(tick * 0.25) * 0.7;
-        }
-
-        // 구름 천천히 이동 + 바람 흔들림 (나무·수풀·풀씨·물결)
-        for (const c of clouds) {
-          c.position.x += 0.05;
-        }
-        for (const wt of windTargets) {
-          wt.mesh.rotation.z = Math.sin(tick * 0.028 + wt.phase) * wt.amp;
-          wt.mesh.rotation.x = Math.cos(tick * 0.021 + wt.phase) * (wt.amp * 0.5);
-        }
-        if (windPollen && selectedAgent) {
-          const pos = windPollen.geometry.attributes.position;
-          for (let i = 0; i < pos.count; i++) {
-            let px = pos.getX(i) + 0.045;
-            let py = pos.getY(i) + Math.sin(tick * 0.03 + i) * 0.012;
-            if (px > selectedAgent.x + 45) px -= 90;
-            pos.setXYZ(i, px, py, pos.getZ(i));
-          }
-          pos.needsUpdate = true;
-        }
-        if (waterMesh && waterMesh.material.bumpMap) {
-          waterMesh.material.bumpMap.offset.x += 0.0008;
-          waterMesh.material.bumpMap.offset.y += 0.0005;
-        }
-
-        // 물고기 떼 유영 (육지/해저 지형 관통 방지)
-        for (const f of fishes) {
-          f.ang += f.spd;
-          const fx = f.cx + Math.cos(f.ang) * f.rad;
-          const fz = f.cz + Math.sin(f.ang) * f.rad;
-          const bedY = getHeightAtWorld(fx, fz);
-          if (bedY < -0.6) {
-            f.mesh.position.x = fx;
-            f.mesh.position.z = fz;
-            f.mesh.position.y = Math.max(bedY + 0.45, Math.min(-0.35, f.mesh.position.y));
-          } else {
-            f.spd *= -1;
-          }
-          f.mesh.rotation.y = -f.ang;
-          f.tail.rotation.y = Math.sin(tick * 0.25 + f.ang) * 0.45;
-        }
-
-        // 짐승 본능 AI: 맹수는 인류를 인식하고 죽이려 추적·공격, 초식동물은 위협 감지 시 도망
-        for (const w of wildlife) {
-          if (w.dead) continue;
-          if (w.attackCd > 0) w.attackCd--;
-          const isPredator = w.kind === 'tiger' || w.kind === 'snake';
-          const aliveHumans = agents.filter(ag => (ag.energy || 0) > 0);
-          const nearHuman = aliveHumans.find(ag => Math.hypot(ag.x - w.x, ag.z - w.z) < (isPredator ? 40 : 16));
-          const nearPrey = isPredator && !nearHuman ? wildlife.find(p => !p.dead && (p.kind === 'deer' || p.kind === 'rabbit' || p.kind === 'sheep') && Math.hypot(p.x - w.x, p.z - w.z) < 24) : null;
-
-          if (isPredator && (nearHuman || nearPrey)) {
-            const target = nearHuman || nearPrey;
-            const chaseAng = Math.atan2(target.x - w.x, target.z - w.z);
-            const chaseSpd = w.kind === 'tiger' ? 0.088 : 0.056;
-            w.vx = Math.sin(chaseAng) * chaseSpd;
-            w.vz = Math.cos(chaseAng) * chaseSpd;
-            // 모닥불이 있으면 맹수가 불빛(7m)을 두려워해 물러남
-            if (window.discoveredFire && fireLight && Math.hypot(w.x - fireLight.position.x, w.z - fireLight.position.z) < 7.5) {
-              const awayFire = Math.atan2(w.x - fireLight.position.x, w.z - fireLight.position.z);
-              w.vx = Math.sin(awayFire) * 0.08;
-              w.vz = Math.cos(awayFire) * 0.08;
-            } else if (nearHuman) {
-              const dHum = Math.hypot(nearHuman.x - w.x, nearHuman.z - w.z);
-              if (dHum < 2.25 && w.attackCd <= 0) {
-                w.attackCd = 55;
-                const dmg = w.kind === 'tiger' ? 24 : 15;
-                nearHuman.energy = Math.max(0, (nearHuman.energy || 95) - dmg);
-                nearHuman.mood = nearHuman.energy <= 0 ? '💀 사망' : '🩸 맹수 습격!';
-                nearHuman.thought = nearHuman.energy <= 0 ? '...' : '물렸다! 죽을 것 같다!';
-                nearHuman.shout = nearHuman.energy <= 0 ? '으-악...' : '악!! (물렸다! 막아!)';
-                nearHuman.shoutTimer = 140;
-              }
-            } else if (nearPrey && Math.hypot(nearPrey.x - w.x, nearPrey.z - w.z) < 1.8) {
-              nearPrey.dead = true;
-              nearPrey.mesh.root.rotation.z = Math.PI / 2;
-            }
-          } else if (!isPredator && nearHuman) {
-            const fleeAng = Math.atan2(w.x - nearHuman.x, w.z - nearHuman.z);
-            const fleeSpd = (w.kind === 'deer' || w.kind === 'horse' || w.kind === 'rabbit') ? 0.072 : 0.052;
-            w.vx = Math.sin(fleeAng) * fleeSpd;
-            w.vz = Math.cos(fleeAng) * fleeSpd;
-            w.timer = 80;
-          } else {
-            if (w.timer <= 0) {
-              w.timer = 120 + Math.floor(Math.random() * 200);
-              const rest = Math.random() < 0.25;
-              if (rest) { w.vx = 0; w.vz = 0; }
-              else {
-                const ang = w.angle + (Math.random() - 0.5) * 1.8;
-                const spd = w.kind === 'tiger' ? 0.055 : 0.048;
-                w.vx = Math.sin(ang) * spd; w.vz = Math.cos(ang) * spd;
-              }
-            }
-            w.timer--;
-          }
-          const curH = getHeightAtWorld(w.x, w.z);
-          const nx = w.x + w.vx, nz = w.z + w.vz;
-          const nh = getHeightAtWorld(nx, nz);
-          let blocked = nh <= 0.6 || Math.abs(nh - curH) > 0.65;
-          if (!blocked) {
-            for (const ob of obstacles) {
-              if (Math.hypot(nx - ob.x, nz - ob.z) < ob.r + 0.65) { blocked = true; break; }
-            }
-          }
-          if (!blocked) {
-            for (const ag of agents) {
-              if (Math.hypot(nx - ag.x, nz - ag.z) < 0.95) { blocked = true; break; }
-            }
-          }
-          if (!blocked) {
-            for (const other of wildlife) {
-              if (other !== w && Math.hypot(nx - other.x, nz - other.z) < 1.05) { blocked = true; break; }
-            }
-          }
-          if (!blocked) { w.x = nx; w.z = nz; }
-          else { w.vx *= -1; w.vz *= -1; w.angle += 1.6; }
-          const wFootY = Math.max(
-            getHeightAtWorld(w.x, w.z),
-            getHeightAtWorld(w.x + 0.45, w.z),
-            getHeightAtWorld(w.x - 0.45, w.z),
-            getHeightAtWorld(w.x, w.z + 0.45),
-            getHeightAtWorld(w.x, w.z - 0.45)
-          );
-          w.mesh.root.position.set(w.x, wFootY, w.z);
-          const wspd = Math.hypot(w.vx, w.vz);
-          if (wspd > 0.005) {
-            w.angle = Math.atan2(w.vx, w.vz);
-            w.mesh.root.rotation.y = w.angle;
-            w.phase += wspd * 2.5;
-            if (w.kind === 'rabbit') {
-              w.mesh.root.position.y += Math.abs(Math.sin(w.phase * 1.4)) * 0.22;
-            } else if (w.kind === 'snake' && w.mesh.legs.length >= 6) {
-              w.mesh.legs.forEach((seg, idx) => { seg.position.x = Math.sin(w.phase * 1.5 + idx * 0.8) * 0.09; });
-            } else if (w.mesh.legs.length >= 4) {
-              const sw = Math.sin(w.phase) * 0.5;
-              w.mesh.legs[0].rotation.x = sw; w.mesh.legs[1].rotation.x = -sw;
-              w.mesh.legs[2].rotation.x = -sw; w.mesh.legs[3].rotation.x = sw;
-            }
-          }
-          // 호랑이를 가까이서 본 사람이 경고 소리 내기
-          if (w.kind === 'tiger') {
-            for (const a of agents) {
-              if (Math.hypot(a.x - w.x, a.z - w.z) < 8.5 && a.shoutTimer <= 0) {
-                a.shout = '우-아!! (저기 호랑이다, 조심해!)';
-                a.shoutTimer = 180;
-              }
-            }
-          }
-        }
-
-        // 자연 기상 순환: 구름 이동 + 스스로 비가 내리고 그치는 자연 날씨
-        if (!window.weatherCycle) window.weatherCycle = { timer: 420, raining: false };
-        window.weatherCycle.timer--;
-        if (window.weatherCycle.timer <= 0) {
-          window.weatherCycle.raining = !window.weatherCycle.raining;
-          window.weatherCycle.timer = window.weatherCycle.raining ? 360 : 720;
-          if (window.weatherCycle.raining && agents.length > 0 && agents[0].shoutTimer <= 0) {
-            agents[0].mood = '🌧️ 비 피함';
-            agents[0].thought = '비 온다... 차갑다. 나무·바위 아래로.';
-            agents[0].shout = '우-아... (비 온다! 피하자!)';
-            agents[0].shoutTimer = 150;
-          }
-        }
-        if (window.weatherCycle.raining && tick % 2 === 0 && weatherParticles.length < 90 && selectedAgent) {
-          const dropGeo = new THREE.CylinderGeometry(0.015, 0.015, 0.85, 4);
-          const dropMat = new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.55 });
-          const dm = new THREE.Mesh(dropGeo, dropMat);
-          const refPos = camMode === 'free' ? camera.position : selectedAgent;
-          dm.position.set(refPos.x + (Math.random() - 0.5) * 26, Math.max(4, getHeightAtWorld(refPos.x, refPos.z) + 14), refPos.z + (Math.random() - 0.5) * 26);
-          dm.rotation.z = 0.08;
-          scene.add(dm);
-          weatherParticles.push({ mesh: dm, ttl: 55 });
-        }
-        // 1) 실시간 태양 일주운동 (하늘을 천천히 가로지르며 낮·노을 빛 변화)
-        if (sunLight) {
-          const dayCycle = (tick * 0.00045) % (Math.PI * 2);
-          const elev = Math.sin(dayCycle + 0.9);
-          const baseInt = window._isNight ? 0.45 : (window.weatherCycle && window.weatherCycle.raining ? 0.95 : Math.max(0.55, 1.55 * Math.max(0.35, elev)));
-          sunLight.intensity += (baseInt - sunLight.intensity) * 0.02;
-          sunLight.color.setHSL(0.11 - Math.max(0, 0.4 - elev) * 0.07, elev < 0.45 ? 0.85 : 0.35, 0.92);
-        }
-
-        // 비 파티클 등 기상 이펙트
-        weatherParticles = weatherParticles.filter(wp => {
-          wp.ttl--;
-          wp.mesh.position.y -= 0.45;
-          wp.mesh.position.x += 0.04;
-          if (wp.mesh.position.y < -1) wp.mesh.position.y += 18;
-          if (wp.ttl <= 0) { scene.remove(wp.mesh); return false; }
-          return true;
-        });
-
-        updateCamera3D();
-        } catch (err) { console.error(err); updateCamera3D(); }
-      }
-
-      if (renderer && scene && camera) {
-        renderer.render(scene, camera);
-      }
-    }
-
-    window.dropEffect = function(mode) {
-      if (!selectedAgent) return;
-      const tx = selectedAgent.x + Math.sin(selectedAgent.angle + lookYawOffset) * 4;
-      const tz = selectedAgent.z + Math.cos(selectedAgent.angle + lookYawOffset) * 4;
-      const ty = getHeightAtWorld(tx, tz);
-
-      const shouts = {
-        food: '카-루!! (하늘에서 열매가 떨어졌어!)',
-        fire: '하-온!! (따뜻한 불꽃이야!)',
-        rain: '슈-아~ (시원한 빗줄기다!)',
-        bolt: '우-아!! (벼락이야, 깜짝이야!)'
-      };
-      for (const a of agents) {
-        a.shout = shouts[mode];
-        a.shoutTimer = 220;
-        if (mode === 'food') a.energy = Math.min(100, a.energy + 15);
-      }
-
-      if (mode === 'food') {
-        const apple = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12), new THREE.MeshStandardMaterial({ color: 0xef4444 }));
-        apple.position.set(tx, ty + 0.3, tz);
-        scene.add(apple);
-      } else if (mode === 'fire') {
-        const fl = new THREE.PointLight(0xf97316, 4.5, 16);
-        fl.position.set(tx, ty + 0.6, tz);
-        scene.add(fl);
-      } else if (mode === 'rain') {
-        const dropGeo = new THREE.CylinderGeometry(0.02, 0.02, 0.9, 4);
-        const dropMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.7 });
-        for (let i = 0; i < 65; i++) {
-          const dm = new THREE.Mesh(dropGeo, dropMat);
-          dm.position.set(selectedAgent.x + (Math.random() - 0.5) * 18, ty + 2 + Math.random() * 14, selectedAgent.z + (Math.random() - 0.5) * 18);
-          scene.add(dm);
-          weatherParticles.push({ mesh: dm, ttl: 200 });
-        }
-      } else if (mode === 'bolt') {
-        const origBg = scene.background.clone();
-        scene.background = new THREE.Color(0xfef9c3);
-        setTimeout(() => { scene.background = origBg; }, 160);
-      }
-    };
-
-    window.talkToPerson = function() {
-      if (!selectedAgent) return;
-      const inp = document.getElementById('talkInput');
-      const txt = (inp.value || '').trim();
-      if (!txt) return;
-      inp.value = '';
-      const other = agents.find(o => o.id !== selectedAgent.id);
-      let reply = '';
-      if (txt.includes('배') || txt.includes('먹') || txt.includes('밥')) {
-        reply = `카-루! (${selectedAgent.energy < 50 ? '배고파. 열매를 찾자.' : '아직 기운이 남아 있어!'})`;
-      } else if (txt.includes('누구') || txt.includes('이름')) {
-        reply = `${selectedAgent.name}! (나는 ${selectedAgent.name}, 옆에는 ${other ? other.name : '아무도 없어'}.)`;
-      } else {
-        reply = `우-아! (${selectedAgent.thought})`;
-      }
-      selectedAgent.shout = reply;
-      selectedAgent.shoutTimer = 240;
-      const box = document.getElementById('talkReply');
-      if (box) box.innerHTML = `<span style="color:#4ade80">🗣️ ${selectedAgent.name}:</span> "${reply}"`;
-    };
-
-    const REGION_COORDS = {
-      africa: { name: '아프리카', gx: 65, gz: 33 },
-      europe: { name: '유럽', gx: 58, gz: 14 },
-      india:  { name: '인도', gx: 84, gz: 29 },
-      china:  { name: '중국', gx: 92, gz: 22 },
-      korea:  { name: '한국', gx: 98, gz: 21 },
-      japan:  { name: '일본', gx: 103, gz: 22 },
-      usa:    { name: '미국', gx: 26, gz: 21 }
-    };
-    window.jumpRegion = function(key) {
-      const reg = REGION_COORDS[key];
-      if (!reg || !world) return;
-      const wPos = gridToWorld(reg.gx, reg.gz);
-      window.currentRegionName = reg.name;
-      freeCam.x = wPos.x;
-      freeCam.z = wPos.z;
-      freeCam.flyOffset = 4.5;
-      freeCam.initialized = true;
-      setCamMode('free');
-    };
-
-    window.setCamMode = function(mode, agentId) {
-      if (agentId !== undefined) {
-        const found = agents.find(a => a.id === agentId);
-        if (found) selectedAgent = found;
-      }
-      if (mode === 'free' && selectedAgent && !freeCam.initialized) {
-        freeCam.x = selectedAgent.x;
-        freeCam.z = selectedAgent.z + 10;
-        freeCam.flyOffset = 1.7;
-        freeCam.initialized = true;
-      }
-      camMode = mode;
-      if (mode !== 'free') lookYawOffset = 0;
-      lookPitch = mode === 'pov' || mode === 'free' ? 0.04 : 0.1;
-      updateButtons();
-      if (selectedAgent) showPersonCard(selectedAgent);
-    };
-
-    function updateButtons() {
-      document.getElementById('povBtn').classList.toggle('active', camMode === 'pov');
-      document.getElementById('followBtn').classList.toggle('active', camMode === 'follow');
-      document.getElementById('freeBtn').classList.toggle('active', camMode === 'free');
-      document.getElementById('skyBtn').classList.toggle('active', camMode === 'sky');
-      document.getElementById('dpadHud').style.display = camMode === 'free' ? 'grid' : 'none';
-    }
-
-    function showPersonCard(p) {
-      const card = document.getElementById('personCard');
-      card.style.display = 'block';
-      const diaryHtml = (p.diary || []).map(d => `<div style="margin-top:3px;font-size:0.78rem;color:#cbd5e1;">• ${d}</div>`).join('');
-      card.innerHTML = `
-        <strong>${p.sex === 'F' ? '👩' : '👨'} #${p.id} ${p.name}</strong> (${p.age}세) · <span style="color:#fbbf24;">${p.mood || '😊 평온'}</span><br>
-        <div style="font-size:0.78rem;color:#94a3b8;margin:3px 0 4px;">🧬 텔로미어 ${p.telo}% · ⚡ 체력 ${Math.round(p.energy)}% · 🍖 포만감 ${Math.max(0, Math.round(100 - (p.hunger || 30)))}%</div>
-        <div style="font-size:0.76rem;color:#38bdf8;margin-bottom:5px;">🧭 ${p.intent || '자유롭게 탐험 중'}</div>
-        <div style="border-top:1px solid #334155;padding-top:5px;margin-bottom:7px;"><b>오늘 24시간 일상</b>${diaryHtml}</div>
-        <div style="display:flex;gap:5px;">
-          <input id="talkInput" type="text" placeholder="원시인에게 말 걸기..." style="flex:1;background:#0b1220;border:1px solid #334155;color:#f8fafc;padding:4px 8px;border-radius:6px;font-size:0.78rem;" onkeydown="if(event.key==='Enter')talkToPerson()" />
-          <button class="btn active" style="padding:4px 9px;font-size:0.76rem;" onclick="talkToPerson()">전송</button>
-        </div>
-        <div id="talkReply" style="margin-top:5px;font-size:0.78rem;color:#e2e8f0;"></div>
-      `;
-    }
-
-    function renderLogs() {
       const dl = document.getElementById('dailyLogs');
-      dl.innerHTML = [...world.daily_logs].reverse().map(d =>
-        `<div class="log-item"><span class="tag">[DAY ${d.day} · ${d.date_label}]</span>인구 ${d.pop}명 (출생 +${d.births} / 사망 -${d.deaths}) · 24시간 이동 ${d.moves}회 · 거주지 ${d.occ}곳</div>`
+      dl.innerHTML = world.daily_logs.slice().reverse().map(l =>
+        `<div class="log-item"><span class="tag">[DAY ${l.day} · ${l.date_label}]</span>인구 ${l.pop}명 (출생 +${l.births} / 사망 -${l.deaths}) · 이동 ${l.moves}회</div>`
       ).join('');
       const ev = document.getElementById('eventsList');
-      ev.innerHTML = [...world.events].reverse().map(e =>
+      ev.innerHTML = world.events.slice().reverse().map(e =>
         `<div class="log-item"><span class="tag">[${e.year}]</span>${e.text}</div>`
       ).join('');
+
+      updateHUD();
+      loop();
     }
-
-    function renderPeopleFeed() {
-      const feed = document.getElementById('peopleFeed');
-      feed.innerHTML = (world.people || []).map(p => `
-        <div class="log-item" style="cursor:pointer;" onclick="setCamMode('pov', ${p.id})">
-          <span class="tag">${p.sex === 'F' ? '👩' : '👨'} #${p.id} ${p.name} (${p.age}세)</span>
-          <span style="color:#94a3b8;font-size:0.78rem;">🧬${p.telo}% · ⚡${p.energy}%</span><br>
-          <span style="font-size:0.82rem;color:#fde68a;">💭 "${p.thought}"</span><br>
-          <span style="font-size:0.79rem;color:#94a3b8;">${p.diary.join(' → ')}</span>
-        </div>
-      `).join('');
-    }
-
-    document.getElementById('toggleAnim').addEventListener('click', (e) => {
-      animRunning = !animRunning;
-      e.target.textContent = animRunning ? '⏸ 세상 일시정지' : '▶ 세상 재생';
-    });
-    document.getElementById('povBtn').addEventListener('click', () => setCamMode('pov'));
-    document.getElementById('followBtn').addEventListener('click', () => setCamMode('follow'));
-    document.getElementById('freeBtn').addEventListener('click', () => setCamMode('free'));
-    document.getElementById('skyBtn').addEventListener('click', () => setCamMode('sky'));
-
-    // 키보드 및 모바일 D-Pad 자유 탐험 이동
-    const keyMap = { KeyW: 'fwd', ArrowUp: 'fwd', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'up', ShiftLeft: 'down' };
-    window.addEventListener('keydown', (e) => {
-      if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
-      if (keyMap[e.code]) moveKeys[keyMap[e.code]] = true;
-    });
-    window.addEventListener('keyup', (e) => {
-      if (keyMap[e.code]) moveKeys[keyMap[e.code]] = false;
-    });
-    document.querySelectorAll('.dpad-btn').forEach(btn => {
-      const dir = btn.dataset.dir;
-      btn.addEventListener('pointerdown', (e) => { e.preventDefault(); moveKeys[dir] = true; });
-      btn.addEventListener('pointerup', () => { moveKeys[dir] = false; });
-      btn.addEventListener('pointerleave', () => { moveKeys[dir] = false; });
-      btn.addEventListener('pointercancel', () => { moveKeys[dir] = false; });
-    });
-
     init();
   </script>
 </body>
