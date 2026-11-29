@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>🌍 살아있는 가상 지구 | Virtual Earth Live</title>
+  <title>🌍 살아있는 가상 지구 3D | Virtual Earth Live</title>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -66,13 +67,16 @@
       border: 1px solid #1e293b;
       box-shadow: 0 20px 60px rgba(0,0,0,0.65);
       background: #061828;
+      height: 540px;
     }
-    canvas#worldCanvas {
+    @media (max-width: 768px) { .canvas-frame { height: 380px; } }
+    #glMount {
       width: 100%;
-      height: auto;
-      display: block;
-      cursor: pointer;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
     }
+    #glMount:active { cursor: grabbing; }
     .overlay-hud {
       position: absolute;
       top: 12px;
@@ -84,20 +88,41 @@
       padding: 8px 12px;
       font-size: 0.8rem;
       pointer-events: none;
+      z-index: 10;
+    }
+    .subtitle-hud {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(6, 12, 22, 0.84);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: #fef3c7;
+      border-radius: 10px;
+      padding: 7px 14px;
+      font-size: 0.84rem;
+      max-width: 90%;
+      text-align: center;
+      pointer-events: none;
+      z-index: 10;
     }
     .person-card {
       position: absolute;
       bottom: 14px;
       left: 14px;
-      background: rgba(15, 23, 42, 0.93);
+      background: rgba(15, 23, 42, 0.90);
       backdrop-filter: blur(8px);
       border: 1px solid #38bdf8;
       border-radius: 12px;
       padding: 11px 14px;
-      font-size: 0.84rem;
-      max-width: 340px;
+      font-size: 0.82rem;
+      max-width: 310px;
       display: none;
       z-index: 15;
+    }
+    @media (max-width: 768px) {
+      .person-card { position: static; max-width: 100%; margin-top: 10px; }
     }
     .person-card strong { color: #38bdf8; }
     .controls-bar {
@@ -152,7 +177,7 @@
 <body>
   <div class="topbar">
     <div class="brand">
-      <span class="live-pill"><span class="live-dot"></span>LIVE EARTH</span>
+      <span class="live-pill"><span class="live-dot"></span>LIVE 3D EARTH</span>
       <h1>🌍 가상 지구 1:1 관찰소</h1>
     </div>
     <div class="hud-right">
@@ -164,34 +189,34 @@
 
   <div class="world-stage">
     <div class="canvas-frame">
-      <canvas id="worldCanvas" width="1080" height="540"></canvas>
+      <div id="glMount"></div>
       <div class="overlay-hud" id="hudOverlay">
-        ☀️ 낮 · 사람을 클릭하면 카메라가 줌인해서 계속 따라다녀요!
+        👁️ 1인칭 시점 · 화면을 드래그하면 사방을 둘러볼 수 있어요!
       </div>
+      <div class="subtitle-hud" id="subtitleHud">💭 불러오는 중...</div>
       <div class="person-card" id="personCard"></div>
     </div>
 
     <div class="controls-bar">
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
         <button class="btn active" id="toggleAnim">⏸ 세상 일시정지</button>
-        <button class="btn" id="zoomOrigin">📍 발원지 주변 보기</button>
-        <button class="btn" id="zoomWorld">🌐 지구 전체 보기</button>
-        <button class="btn" id="povBtn">👁️ 1인칭 시점</button>
-        <button class="btn" id="unfollowBtn" style="display:none;background:#b45309;border-color:#fbbf24;">🎯 추적 해제</button>
+        <button class="btn active" id="povBtn">👁️ 1인칭 시점</button>
+        <button class="btn" id="followBtn">🎥 위에서 따라가기</button>
+        <button class="btn" id="skyBtn">🦅 하늘에서 보기</button>
       </div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
         <span style="font-size:0.78rem;color:#94a3b8;margin-right:2px;">✨ 세상 개입:</span>
-        <button class="btn" id="actFood" onclick="setActionMode('food')">🍎 먹이</button>
-        <button class="btn" id="actFire" onclick="setActionMode('fire')">🔥 불씨</button>
-        <button class="btn" id="actRain" onclick="setActionMode('rain')">🌧️ 단비</button>
-        <button class="btn" id="actBolt" onclick="setActionMode('bolt')">⚡ 벼락</button>
+        <button class="btn" id="actFood" onclick="dropEffect('food')">🍎 먹이</button>
+        <button class="btn" id="actFire" onclick="dropEffect('fire')">🔥 불씨</button>
+        <button class="btn" id="actRain" onclick="dropEffect('rain')">🌧️ 단비</button>
+        <button class="btn" id="actBolt" onclick="dropEffect('bolt')">⚡ 벼락</button>
       </div>
     </div>
   </div>
 
   <div class="log-strip">
     <div class="card">
-      <h2>📓 오늘의 개인 일상 (클릭하면 따라갑니다)</h2>
+      <h2>📓 오늘의 개인 일상 (클릭하면 시점 전환)</h2>
       <div id="peopleFeed" style="max-height:280px;overflow-y:auto;"></div>
     </div>
     <div class="card">
@@ -204,19 +229,92 @@
   <script>
     let world = null;
     let agents = [];
-    let props = []; // 나무, 바위 등 자연 오브젝트
-    let effects = []; // 먹이, 불씨, 비, 번개 등 상호작용 이펙트
-    let actionMode = null; // 'food', 'fire', 'rain', 'bolt' or null
     let animRunning = true;
-    let zoomMode = 'origin'; // 'origin', 'world', 'follow'
+    let camMode = 'pov'; // 'pov', 'follow', 'sky'
     let selectedAgent = null;
     let tick = 0;
 
-    const canvas = document.getElementById('worldCanvas');
-    const ctx = canvas.getContext('2d');
+    // 3D 시선 오프셋 (마우스/터치 드래그로 둘러보기)
+    let lookYawOffset = 0;
+    let lookPitch = 0.04;
+    let isDragging = false;
+    let lastX = 0, lastY = 0;
 
-    const OUTFITS = ['#92400e', '#78350f', '#b45309', '#65a30d', '#57534e', '#9a3412'];
-    const HAIRS = ['#1c1917', '#292524', '#451a03', '#09090b'];
+    // Three.js 객체
+    let scene, camera, renderer, waterMesh, sunLight, fireLight;
+    let fireParticles = [];
+    let weatherParticles = [];
+    let worldEffects = [];
+    let clouds = [];
+
+    const WORLD_SCALE = 12; // 1 그리드 셀 = 12m 느낌
+    const WATER_LEVEL = 0.0;
+
+    // 절차적 2D 노이즈 (산맥·능선·바위 디테일)
+    function hash2(x, y) {
+      const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+      return n - Math.floor(n);
+    }
+    function smoothNoise(x, y) {
+      const ix = Math.floor(x), iy = Math.floor(y);
+      const fx = x - ix, fy = y - iy;
+      const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+      const a = hash2(ix, iy), b = hash2(ix + 1, iy);
+      const c = hash2(ix, iy + 1), d = hash2(ix + 1, iy + 1);
+      return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+    }
+    function fbm(x, y) {
+      let v = 0, amp = 0.5;
+      for (let i = 0; i < 4; i++) {
+        v += amp * smoothNoise(x, y);
+        x *= 2.05; y *= 2.05; amp *= 0.48;
+      }
+      return v;
+    }
+
+    // 실제 world.elevation 기반 연속 높이 함수 (gx: 0..W, gz: 0..H)
+    function getHeightGrid(gx, gz) {
+      if (!world || !world.elevation) return 0;
+      const H = world.meta.height, W = world.meta.width;
+      const r0 = Math.max(0, Math.min(H - 1, Math.floor(gz)));
+      const r1 = Math.max(0, Math.min(H - 1, r0 + 1));
+      const c0 = ((Math.floor(gx) % W) + W) % W;
+      const c1 = (c0 + 1) % W;
+      const fr = Math.max(0, Math.min(1, gz - r0));
+      const fc = gx - Math.floor(gx);
+
+      const e00 = world.elevation[r0][c0];
+      const e01 = world.elevation[r0][c1];
+      const e10 = world.elevation[r1][c0];
+      const e11 = world.elevation[r1][c1];
+      const baseElev = (e00 * (1 - fc) + e01 * fc) * (1 - fr) + (e10 * (1 - fc) + e11 * fc) * fr;
+
+      // 산맥·언덕·바위 기복 추가
+      const ridge = Math.pow(Math.max(0, fbm(gx * 0.25, gz * 0.25) - 0.32), 1.45) * 24.0;
+      const detail = (fbm(gx * 0.85, gz * 0.85) - 0.5) * 2.2;
+      if (baseElev <= 0.05) {
+        return (baseElev - 0.05) * 8.0 - 0.4;
+      }
+      // 발원지 주변은 아늑한 해변·구릉으로, 조금 떨어지면 높은 산맥!
+      const [or, oc] = world.meta.origin;
+      const distOrigin = Math.hypot(gx - oc, gz - or);
+      const mountainBoost = Math.min(1.0, Math.max(0.15, (distOrigin - 1.2) * 0.35));
+      return (baseElev - 0.05) * 7.5 + ridge * mountainBoost + detail;
+    }
+
+    function gridToWorld(gx, gz) {
+      const W = world.meta.width, H = world.meta.height;
+      return {
+        x: (gx - W / 2) * WORLD_SCALE,
+        z: (gz - H / 2) * WORLD_SCALE
+      };
+    }
+    function getHeightAtWorld(wx, wz) {
+      const W = world.meta.width, H = world.meta.height;
+      const gx = wx / WORLD_SCALE + W / 2;
+      const gz = wz / WORLD_SCALE + H / 2;
+      return getHeightGrid(gx, gz);
+    }
 
     async function init() {
       const res = await fetch('data/world.json?t=' + Date.now());
@@ -227,134 +325,521 @@
       const lastHist = world.history[world.history.length - 1];
       document.getElementById('teloChip').textContent = `🧬 평균 텔로미어 ${lastHist ? lastHist.avg_telo : '-'}`;
 
-      // 자연 오브젝트(나무·바위) 절차적 배치
-      const H = world.meta.height, W = world.meta.width;
-      for (let r = 0; r < H; r++) {
-        for (let c = 0; c < W; c++) {
-          const t = world.terrain[r][c];
-          if (t === 3 && ((r * 31 + c * 17) % 5 === 0)) {
-            props.push({ type: 'tree', r: r + 0.3, c: c + 0.3, s: 0.7 + ((r + c) % 3) * 0.15 });
-          } else if (t === 2 && ((r * 19 + c * 23) % 11 === 0)) {
-            props.push({ type: 'tree', r: r + 0.6, c: c + 0.6, s: 0.65 });
-          } else if (t === 1 && ((r * 13 + c * 29) % 4 === 0)) {
-            props.push({ type: 'rock', r: r + 0.5, c: c + 0.5, s: 0.7 });
-          }
+      initThree();
+      renderLogs();
+      renderPeopleFeed();
+      animate();
+    }
+
+    function initThree() {
+      const mount = document.getElementById('glMount');
+      const w = mount.clientWidth || 1000, h = mount.clientHeight || 540;
+
+      const nowHour = new Date().getHours();
+      const isNight = nowHour < 6 || nowHour >= 19;
+      const isSunset = nowHour >= 17 && nowHour < 19;
+
+      scene = new THREE.Scene();
+      const fogColor = isNight ? 0x060d1c : (isSunset ? 0xd97757 : 0x8cc8ec);
+      scene.background = new THREE.Color(fogColor);
+      scene.fog = new THREE.FogExp2(fogColor, 0.0042);
+
+      camera = new THREE.PerspectiveCamera(62, w / h, 0.2, 1200);
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(w, h);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = isNight ? 0.65 : 1.05;
+      mount.appendChild(renderer.domElement);
+
+      // 조명 (반구광 + 태양광)
+      const hemi = new THREE.HemisphereLight(
+        isNight ? 0x1e293b : 0xbae6fd,
+        isNight ? 0x0f172a : 0x3b4d2b,
+        isNight ? 0.5 : 0.78
+      );
+      scene.add(hemi);
+
+      sunLight = new THREE.DirectionalLight(
+        isNight ? 0x94a3b8 : (isSunset ? 0xffb37b : 0xfffbeb),
+        isNight ? 0.45 : 1.55
+      );
+      const [or, oc] = world.meta.origin;
+      const originW = gridToWorld(oc, or);
+      sunLight.position.set(originW.x + 80, isNight ? 90 : 120, originW.z - 60);
+      sunLight.target.position.set(originW.x, 0, originW.z);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.set(2048, 2048);
+      sunLight.shadow.camera.near = 10;
+      sunLight.shadow.camera.far = 350;
+      const d = 110;
+      sunLight.shadow.camera.left = -d;
+      sunLight.shadow.camera.right = d;
+      sunLight.shadow.camera.top = d;
+      sunLight.shadow.camera.bottom = -d;
+      scene.add(sunLight);
+      scene.add(sunLight.target);
+
+      // 태양 / 달 구체
+      const sunGeo = new THREE.SphereGeometry(14, 24, 24);
+      const sunMat = new THREE.MeshBasicMaterial({ color: isNight ? 0xfef9c3 : 0xfff7cc });
+      const sunOrb = new THREE.Mesh(sunGeo, sunMat);
+      sunOrb.position.set(originW.x + 260, isNight ? 180 : 210, originW.z - 220);
+      scene.add(sunOrb);
+
+      // 별빛 (밤)
+      if (isNight) {
+        const starGeo = new THREE.BufferGeometry();
+        const starPos = [];
+        for (let i = 0; i < 600; i++) {
+          starPos.push((Math.random() - 0.5) * 900, 120 + Math.random() * 250, (Math.random() - 0.5) * 900);
+        }
+        starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
+        scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xf8fafc, size: 1.5 })));
+      }
+
+      // 3D 구름 무리
+      const cloudMat = new THREE.MeshStandardMaterial({
+        color: isNight ? 0x334155 : 0xffffff,
+        roughness: 0.95,
+        transparent: true,
+        opacity: 0.88
+      });
+      for (let i = 0; i < 24; i++) {
+        const cg = new THREE.Group();
+        for (let j = 0; j < 4; j++) {
+          const puff = new THREE.Mesh(new THREE.SphereGeometry(7 + Math.random() * 6, 10, 10), cloudMat);
+          puff.position.set((j - 1.5) * 7, Math.random() * 2, (Math.random() - 0.5) * 5);
+          puff.scale.y = 0.48;
+          cg.add(puff);
+        }
+        cg.position.set(originW.x + (Math.random() - 0.5) * 520, 75 + Math.random() * 35, originW.z + (Math.random() - 0.5) * 520);
+        scene.add(cg);
+        clouds.push(cg);
+      }
+
+      // 3D 지형 메시 (발원지 대륙 중심 300x300 고해상도 지형 + 전 지구 커버)
+      const segX = 200, segZ = 140;
+      const sizeX = world.meta.width * WORLD_SCALE;
+      const sizeZ = world.meta.height * WORLD_SCALE;
+      const terrainGeo = new THREE.PlaneGeometry(sizeX, sizeZ, segX, segZ);
+      terrainGeo.rotateX(-Math.PI / 2);
+
+      const posAttr = terrainGeo.attributes.position;
+      const colors = new Float32Array(posAttr.count * 3);
+      for (let i = 0; i < posAttr.count; i++) {
+        const wx = posAttr.getX(i);
+        const wz = posAttr.getZ(i);
+        const y = getHeightAtWorld(wx, wz);
+        posAttr.setY(i, y);
+
+        let r, g, b;
+        if (y < -0.5) { r = 0.10; g = 0.24; b = 0.30; }
+        else if (y < 0.55) { r = 0.78; g = 0.70; b = 0.52; } // 모래 해변
+        else if (y < 4.5) {
+          const n = fbm(wx * 0.04, wz * 0.04);
+          r = 0.16 + n * 0.10; g = 0.42 + n * 0.14; b = 0.17 + n * 0.05; // 풀밭·숲
+        } else if (y < 9.5) {
+          r = 0.38; g = 0.36; b = 0.33; // 암벽 산악
+        } else {
+          r = 0.92; g = 0.95; b = 0.98; // 만년설 봉우리
+        }
+        colors[i * 3] = r; colors[i * 3 + 1] = g; colors[i * 3 + 2] = b;
+      }
+      terrainGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      terrainGeo.computeVertexNormals();
+
+      const terrainMat = new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.92,
+        metalness: 0.02
+      });
+      const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
+      terrainMesh.receiveShadow = true;
+      scene.add(terrainMesh);
+
+      // 3D 바다 수면
+      const waterGeo = new THREE.PlaneGeometry(sizeX * 1.4, sizeZ * 1.4, 96, 64);
+      waterGeo.rotateX(-Math.PI / 2);
+      const waterMat = new THREE.MeshStandardMaterial({
+        color: isNight ? 0x0a2540 : 0x0e7490,
+        roughness: 0.14,
+        metalness: 0.45,
+        transparent: true,
+        opacity: 0.88
+      });
+      waterMesh = new THREE.Mesh(waterGeo, waterMat);
+      waterMesh.position.y = WATER_LEVEL;
+      waterMesh.receiveShadow = true;
+      scene.add(waterMesh);
+
+      // 발원지 주변 3D 나무·바위·모닥불 배치
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4a321f, roughness: 0.95 });
+      const leafMat1 = new THREE.MeshStandardMaterial({ color: 0x1b4d2b, roughness: 0.88 });
+      const leafMat2 = new THREE.MeshStandardMaterial({ color: 0x266337, roughness: 0.88 });
+      const rockMat = new THREE.MeshStandardMaterial({ color: 0x6b6863, roughness: 0.95 });
+
+      for (let i = 0; i < 240; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const dist = 10 + Math.random() * 145;
+        const wx = originW.x + Math.cos(ang) * dist;
+        const wz = originW.z + Math.sin(ang) * dist;
+        const wy = getHeightAtWorld(wx, wz);
+        if (wy < 0.7 || wy > 7.5) continue;
+
+        if (i % 5 === 0) {
+          const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.1 + Math.random() * 1.4, 0), rockMat);
+          rock.position.set(wx, wy + 0.4, wz);
+          rock.scale.set(1.2, 0.7, 1.0);
+          rock.rotation.set(Math.random(), Math.random(), 0);
+          rock.castShadow = true; rock.receiveShadow = true;
+          scene.add(rock);
+        } else {
+          const tree = new THREE.Group();
+          const hScale = 0.8 + Math.random() * 0.9;
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.32, 2.2 * hScale, 7), trunkMat);
+          trunk.position.y = 1.1 * hScale;
+          trunk.castShadow = true;
+          tree.add(trunk);
+
+          const c1 = new THREE.Mesh(new THREE.ConeGeometry(1.4 * hScale, 3.2 * hScale, 8), leafMat1);
+          c1.position.y = 3.0 * hScale;
+          c1.castShadow = true;
+          tree.add(c1);
+
+          const c2 = new THREE.Mesh(new THREE.ConeGeometry(1.0 * hScale, 2.5 * hScale, 8), leafMat2);
+          c2.position.y = 4.3 * hScale;
+          c2.castShadow = true;
+          tree.add(c2);
+
+          tree.position.set(wx, wy - 0.1, wz);
+          scene.add(tree);
         }
       }
 
+      // 발원지 모닥불
+      const fireX = originW.x + 2.5, fireZ = originW.z + 2.0;
+      const fireY = getHeightAtWorld(fireX, fireZ);
+      const fireGroup = new THREE.Group();
+      for (let k = 0; k < 4; k++) {
+        const log = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 1.4, 6), trunkMat);
+        log.rotation.z = Math.PI / 2;
+        log.rotation.y = (k * Math.PI) / 4;
+        log.position.y = 0.12;
+        fireGroup.add(log);
+      }
+      fireLight = new THREE.PointLight(0xf97316, isNight ? 6.0 : 2.5, 22);
+      fireLight.position.set(0, 1.0, 0);
+      fireGroup.add(fireLight);
+      fireGroup.position.set(fireX, fireY, fireZ);
+      scene.add(fireGroup);
+
+      for (let f = 0; f < 14; f++) {
+        const fm = new THREE.Mesh(
+          new THREE.SphereGeometry(0.18, 6, 6),
+          new THREE.MeshBasicMaterial({ color: f % 2 === 0 ? 0xf97316 : 0xfacc15, transparent: true, opacity: 0.85 })
+        );
+        fm.position.set(fireX, fireY + 0.3, fireZ);
+        scene.add(fm);
+        fireParticles.push({ mesh: fm, baseX: fireX, baseY: fireY + 0.25, baseZ: fireZ, phase: Math.random() * 6.28 });
+      }
+
+      // 원시 인류 3D 캐릭터 생성 (남녀 2명: 아란 & 리나)
       const people = world.people || [];
       for (const p of people) {
-        const vr = (Math.random() - 0.5) * 0.016;
-        const vc = (Math.random() - 0.5) * 0.016;
+        const isFemale = p.sex === 'F';
+        const basePos = gridToWorld(p.c, p.r);
+        const startX = basePos.x + (p.id === 1 ? -1.8 : 2.2);
+        const startZ = basePos.z + (p.id === 1 ? 1.8 : -2.2);
+        const mesh = build3DHuman(isFemale);
+        scene.add(mesh.root);
+
         agents.push({
           id: p.id,
           name: p.name,
           sex: p.sex || (p.id % 2 === 1 ? 'M' : 'F'),
-          baseR: p.r,
-          baseC: p.c,
-          r: p.r + (p.id === 1 ? 0.35 : -0.35),
-          c: p.c + (p.id === 1 ? -0.45 : 0.45),
-          vr, vc,
-          angle: p.id === 1 ? -0.65 : 2.45,
-          phase: Math.random() * 10,
-          outfit: p.sex === 'F' ? '#b45309' : OUTFITS[p.id % OUTFITS.length],
-          hair: HAIRS[p.id % HAIRS.length],
-          hasSpear: p.sex !== 'F',
           age: p.age,
           telo: p.telo,
           energy: p.energy,
           coop: p.coop,
           thought: p.thought || '오늘도 무사히 해가 지길...',
           diary: p.diary || [],
-          trail: [[p.r, p.c]]
+          x: startX,
+          z: startZ,
+          originX: originW.x,
+          originZ: originW.z,
+          vx: 0, vz: 0,
+          angle: p.id === 1 ? -0.75 : 2.35,
+          phase: Math.random() * 10,
+          hasSpear: !isFemale,
+          mesh,
+          shout: '',
+          shoutTimer: 0
         });
       }
 
       if (agents.length > 0) {
         selectedAgent = agents[0];
-        zoomMode = 'pov';
-        updateFollowBtn();
+        camMode = 'pov';
+        updateButtons();
         showPersonCard(selectedAgent);
       }
 
-      renderLogs();
-      renderPeopleFeed();
-      requestAnimationFrame(loop);
+      // 드래그로 360도 주변 둘러보기
+      const dom = renderer.domElement;
+      dom.addEventListener('pointerdown', (e) => {
+        isDragging = true; lastX = e.clientX; lastY = e.clientY;
+      });
+      window.addEventListener('pointerup', () => { isDragging = false; });
+      window.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - lastX, dy = e.clientY - lastY;
+        lastX = e.clientX; lastY = e.clientY;
+        lookYawOffset -= dx * 0.0055;
+        lookPitch = Math.max(-0.55, Math.min(0.65, lookPitch - dy * 0.004));
+      });
+      window.addEventListener('resize', () => {
+        const nw = mount.clientWidth, nh = mount.clientHeight;
+        if (!nw || !nh) return;
+        camera.aspect = nw / nh;
+        camera.updateProjectionMatrix();
+        renderer.setSize(nw, nh);
+      });
     }
 
-    function renderLogs() {
-      const dl = document.getElementById('dailyLogs');
-      dl.innerHTML = [...world.daily_logs].reverse().map(d =>
-        `<div class="log-item"><span class="tag">[DAY ${d.day} · ${d.date_label}]</span>인구 ${d.pop}명 (출생 +${d.births} / 사망 -${d.deaths}) · 24시간 이동 ${d.moves}회 · 거주지 ${d.occ}곳</div>`
-      ).join('');
+    function build3DHuman(isFemale) {
+      const root = new THREE.Group();
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xe6b593, roughness: 0.75 });
+      const outfitMat = new THREE.MeshStandardMaterial({ color: isFemale ? 0x9a4c22 : 0x783f1c, roughness: 0.9 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: 0x1c1917, roughness: 0.9 });
 
-      const ev = document.getElementById('eventsList');
-      ev.innerHTML = [...world.events].reverse().map(e =>
-        `<div class="log-item"><span class="tag">[${e.year}]</span>${e.text}</div>`
-      ).join('');
+      const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.78, 8), skinMat);
+      legL.position.set(-0.14, 0.39, 0); legL.castShadow = true;
+      const legR = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.78, 8), skinMat);
+      legR.position.set(0.14, 0.39, 0); legR.castShadow = true;
+
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.21, 0.72, 10), outfitMat);
+      torso.position.set(0, 1.12, 0); torso.castShadow = true;
+
+      const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.62, 8), skinMat);
+      armL.position.set(-0.31, 1.12, 0); armL.castShadow = true;
+      const armR = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.62, 8), skinMat);
+      armR.position.set(0.31, 1.12, 0); armR.castShadow = true;
+
+      if (!isFemale) {
+        const spear = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.025, 0.03, 2.2, 6),
+          new THREE.MeshStandardMaterial({ color: 0x5c3a21 })
+        );
+        spear.position.set(0, 0.2, 0.28);
+        spear.rotation.x = 0.25;
+        armR.add(spear);
+      }
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.20, 14, 14), skinMat);
+      head.position.set(0, 1.66, 0); head.castShadow = true;
+
+      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.215, 12, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat);
+      hair.position.set(0, 1.68, -0.02);
+      if (isFemale) {
+        const longHair = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.45, 0.16), hairMat);
+        longHair.position.set(0, 1.50, -0.14);
+        root.add(longHair);
+      }
+
+      root.add(legL, legR, torso, armL, armR, head, hair);
+      return { root, legL, legR, armL, armR, head };
     }
 
-    function renderPeopleFeed() {
-      const feed = document.getElementById('peopleFeed');
-      const sample = agents.slice(0, 25);
-      feed.innerHTML = sample.map(p => `
-        <div class="log-item" style="cursor:pointer;" onclick="enterPOV(${p.id})">
-          <span class="tag">${p.sex === 'F' ? '👩' : '👨'} #${p.id} ${p.name} (${p.age}세)</span>
-          <span style="color:#94a3b8;font-size:0.78rem;">🧬${p.telo}% · ⚡${p.energy}%</span><br>
-          <span style="font-size:0.82rem;color:#fde68a;">💭 "${p.thought}"</span><br>
-          <span style="font-size:0.79rem;color:#94a3b8;">${p.diary.join(' → ')}</span>
-        </div>
-      `).join('');
-    }
+    function updateAgents3D() {
+      for (const a of agents) {
+        // 발원지 해안·초원 근처에서 서로 가까워지기도 하고 탐색도 함
+        const other = agents.find(o => o.id !== a.id);
+        const targetDistOrigin = Math.hypot(a.x - a.originX, a.z - a.originZ);
+        if (Math.random() < 0.025) {
+          a.vx += (Math.random() - 0.5) * 0.04;
+          a.vz += (Math.random() - 0.5) * 0.04;
+        }
+        if (targetDistOrigin > 14) {
+          a.vx += (a.originX - a.x) * 0.002;
+          a.vz += (a.originZ - a.z) * 0.002;
+        }
+        if (other && Math.hypot(other.x - a.x, other.z - a.z) > 6.5) {
+          a.vx += (other.x - a.x) * 0.0025;
+          a.vz += (other.z - a.z) * 0.0025;
+        }
 
-    function updateFollowBtn() {
-      const btn = document.getElementById('unfollowBtn');
-      const povBtn = document.getElementById('povBtn');
-      document.getElementById('zoomOrigin').classList.toggle('active', zoomMode === 'origin');
-      document.getElementById('zoomWorld').classList.toggle('active', zoomMode === 'world');
-      povBtn.classList.toggle('active', zoomMode === 'pov');
-      if ((zoomMode === 'follow' || zoomMode === 'pov') && selectedAgent) {
-        btn.style.display = 'inline-block';
-        btn.textContent = `🎯 #${selectedAgent.id} ${selectedAgent.name} ${zoomMode === 'pov' ? '1인칭' : '추적'} 중 (해제)`;
-      } else {
-        btn.style.display = 'none';
+        const spd = Math.hypot(a.vx, a.vz);
+        if (spd > 0.055) {
+          a.vx = (a.vx / spd) * 0.055;
+          a.vz = (a.vz / spd) * 0.055;
+        }
+
+        const nx = a.x + a.vx;
+        const nz = a.z + a.vz;
+        const nh = getHeightAtWorld(nx, nz);
+        if (nh > 0.25) {
+          a.x = nx; a.z = nz;
+        } else {
+          a.vx *= -0.7; a.vz *= -0.7;
+        }
+
+        const wy = getHeightAtWorld(a.x, a.z);
+        a.mesh.root.position.set(a.x, wy, a.z);
+
+        if (spd > 0.008) {
+          const targetAngle = Math.atan2(a.vx, a.vz);
+          a.angle = targetAngle;
+          a.mesh.root.rotation.y = targetAngle;
+          a.phase += spd * 2.2;
+          const sw = Math.sin(a.phase) * 0.55;
+          a.mesh.legL.rotation.x = sw;
+          a.mesh.legR.rotation.x = -sw;
+          a.mesh.armL.rotation.x = -sw * 0.7;
+          a.mesh.armR.rotation.x = sw * 0.7;
+        }
+        if (a.shoutTimer > 0) a.shoutTimer--;
+
+        // 1인칭 시점일 때는 본인 몸 숨기기(시야 가리지 않게)
+        a.mesh.root.visible = !(camMode === 'pov' && selectedAgent && selectedAgent.id === a.id);
       }
     }
 
-    window.enterPOV = function(id) {
-      if (id !== undefined) {
-        const found = agents.find(a => a.id === id);
-        if (found) selectedAgent = found;
-      }
-      if (!selectedAgent && agents.length > 0) {
-        selectedAgent = agents[0];
-      }
+    function updateCamera3D() {
       if (!selectedAgent) return;
-      zoomMode = 'pov';
-      updateFollowBtn();
-      showPersonCard(selectedAgent);
-      drawWorld();
-    };
+      const ay = getHeightAtWorld(selectedAgent.x, selectedAgent.z);
 
-    window.focusAgent = function(id) {
-      const p = agents.find(a => a.id === id);
-      if (!p) return;
-      selectedAgent = p;
-      zoomMode = 'follow';
-      updateFollowBtn();
-      showPersonCard(p);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
-
-    window.setActionMode = function(mode) {
-      actionMode = (actionMode === mode) ? null : mode;
-      ['actFood', 'actFire', 'actRain', 'actBolt'].forEach(id => document.getElementById(id).classList.remove('active'));
-      const mapId = { food: 'actFood', fire: 'actFire', rain: 'actRain', bolt: 'actBolt' };
-      if (actionMode) {
-        document.getElementById(mapId[actionMode]).classList.add('active');
-        canvas.style.cursor = 'crosshair';
+      if (camMode === 'pov') {
+        const bob = Math.sin(selectedAgent.phase * 1.1) * 0.04;
+        const eyeY = ay + 1.65 + bob;
+        camera.position.set(selectedAgent.x, eyeY, selectedAgent.z);
+        const yaw = selectedAgent.angle + lookYawOffset;
+        const tx = selectedAgent.x + Math.sin(yaw) * 18;
+        const tz = selectedAgent.z + Math.cos(yaw) * 18;
+        const ty = eyeY + Math.sin(lookPitch) * 18;
+        camera.lookAt(tx, ty, tz);
+      } else if (camMode === 'follow') {
+        const yaw = selectedAgent.angle + lookYawOffset;
+        const dist = 12;
+        camera.position.set(
+          selectedAgent.x - Math.sin(yaw) * dist,
+          ay + 7.5 + lookPitch * 6,
+          selectedAgent.z - Math.cos(yaw) * dist
+        );
+        camera.lookAt(selectedAgent.x, ay + 1.4, selectedAgent.z);
       } else {
-        canvas.style.cursor = 'pointer';
+        const [or, oc] = world.meta.origin;
+        const ow = gridToWorld(oc, or);
+        camera.position.set(ow.x + Math.sin(lookYawOffset) * 75, 48 + lookPitch * 25, ow.z + Math.cos(lookYawOffset) * 75);
+        camera.lookAt(ow.x, 2, ow.z);
+      }
+
+      const sub = document.getElementById('subtitleHud');
+      if (selectedAgent.shoutTimer > 0 && selectedAgent.shout) {
+        sub.textContent = `🗣️ ${selectedAgent.name}: "${selectedAgent.shout}"`;
+      } else {
+        sub.textContent = `💭 ${selectedAgent.name}: "${selectedAgent.thought}"`;
+      }
+      document.getElementById('hudOverlay').textContent =
+        camMode === 'pov'
+          ? `👁️ #${selectedAgent.id} ${selectedAgent.name}의 1인칭 시선 · 드래그로 360° 둘러보기`
+          : (camMode === 'follow'
+            ? `🎥 #${selectedAgent.id} ${selectedAgent.name} 3인칭 추적 · 드래그로 회전`
+            : `🦅 지구 상공 관찰 · 드래그로 산맥·바다 둘러보기`);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      tick++;
+
+      if (animRunning && world) {
+        updateAgents3D();
+
+        // 바다 물결 일렁임
+        if (waterMesh) {
+          const pos = waterMesh.geometry.attributes.position;
+          for (let i = 0; i < pos.count; i++) {
+            const x = pos.getX(i), z = pos.getZ(i);
+            pos.setY(i, Math.sin(x * 0.08 + tick * 0.04) * 0.16 + Math.cos(z * 0.09 + tick * 0.03) * 0.14);
+          }
+          pos.needsUpdate = true;
+        }
+
+        // 모닥불 불꽃 & 빛 흔들림
+        for (const fp of fireParticles) {
+          fp.phase += 0.12;
+          fp.mesh.position.y = fp.baseY + ((fp.phase % 2.4) * 0.5);
+          fp.mesh.position.x = fp.baseX + Math.sin(fp.phase * 2.5) * 0.18;
+          fp.mesh.position.z = fp.baseZ + Math.cos(fp.phase * 2.1) * 0.18;
+          fp.mesh.scale.setScalar(Math.max(0.2, 1.0 - (fp.phase % 2.4) * 0.35));
+        }
+        if (fireLight) {
+          fireLight.intensity = 2.6 + Math.sin(tick * 0.25) * 0.7;
+        }
+
+        // 구름 천천히 이동
+        for (const c of clouds) {
+          c.position.x += 0.03;
+        }
+
+        // 비 파티클 등 개입 이펙트
+        weatherParticles = weatherParticles.filter(wp => {
+          wp.ttl--;
+          wp.mesh.position.y -= 0.45;
+          if (wp.mesh.position.y < -1) wp.mesh.position.y += 18;
+          if (wp.ttl <= 0) { scene.remove(wp.mesh); return false; }
+          return true;
+        });
+
+        updateCamera3D();
+      }
+
+      if (renderer && scene && camera) {
+        renderer.render(scene, camera);
+      }
+    }
+
+    window.dropEffect = function(mode) {
+      if (!selectedAgent) return;
+      const tx = selectedAgent.x + Math.sin(selectedAgent.angle + lookYawOffset) * 4;
+      const tz = selectedAgent.z + Math.cos(selectedAgent.angle + lookYawOffset) * 4;
+      const ty = getHeightAtWorld(tx, tz);
+
+      const shouts = {
+        food: '카-루!! (하늘에서 열매가 떨어졌어!)',
+        fire: '하-온!! (따뜻한 불꽃이야!)',
+        rain: '슈-아~ (시원한 빗줄기다!)',
+        bolt: '우-아!! (벼락이야, 깜짝이야!)'
+      };
+      for (const a of agents) {
+        a.shout = shouts[mode];
+        a.shoutTimer = 220;
+        if (mode === 'food') a.energy = Math.min(100, a.energy + 15);
+      }
+
+      if (mode === 'food') {
+        const apple = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12), new THREE.MeshStandardMaterial({ color: 0xef4444 }));
+        apple.position.set(tx, ty + 0.3, tz);
+        scene.add(apple);
+      } else if (mode === 'fire') {
+        const fl = new THREE.PointLight(0xf97316, 4.5, 16);
+        fl.position.set(tx, ty + 0.6, tz);
+        scene.add(fl);
+      } else if (mode === 'rain') {
+        const dropGeo = new THREE.CylinderGeometry(0.02, 0.02, 0.9, 4);
+        const dropMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.7 });
+        for (let i = 0; i < 65; i++) {
+          const dm = new THREE.Mesh(dropGeo, dropMat);
+          dm.position.set(selectedAgent.x + (Math.random() - 0.5) * 18, ty + 2 + Math.random() * 14, selectedAgent.z + (Math.random() - 0.5) * 18);
+          scene.add(dm);
+          weatherParticles.push({ mesh: dm, ttl: 200 });
+        }
+      } else if (mode === 'bolt') {
+        const origBg = scene.background.clone();
+        scene.background = new THREE.Color(0xfef9c3);
+        setTimeout(() => { scene.background = origBg; }, 160);
       }
     };
 
@@ -364,17 +849,14 @@
       const txt = (inp.value || '').trim();
       if (!txt) return;
       inp.value = '';
+      const other = agents.find(o => o.id !== selectedAgent.id);
       let reply = '';
       if (txt.includes('배') || txt.includes('먹') || txt.includes('밥')) {
-        reply = `카-루! (${selectedAgent.energy < 50 ? '배가 많이 고파. 열매가 필요해.' : '아까 먹어서 아직 기운이 있어!'})`;
-      } else if (txt.includes('불') || txt.includes('추')) {
-        reply = `하-온~ (붉은 불꽃 곁에 있으면 따뜻하고 맹수가 안 와.)`;
-      } else if (txt.includes('이름') || txt.includes('누구')) {
-        reply = `${selectedAgent.name}! (나는 ${selectedAgent.name}, ${selectedAgent.age}살이야.)`;
-      } else if (txt.includes('어디') || txt.includes('뭐해')) {
-        reply = `우-리... (${selectedAgent.thought})`;
+        reply = `카-루! (${selectedAgent.energy < 50 ? '배고파. 열매를 찾자.' : '아직 기운이 남아 있어!'})`;
+      } else if (txt.includes('누구') || txt.includes('이름')) {
+        reply = `${selectedAgent.name}! (나는 ${selectedAgent.name}, 옆에는 ${other ? other.name : '아무도 없어'}.)`;
       } else {
-        reply = `아-루? (${selectedAgent.name}이 고개를 갸웃하며 소리를 낸다: "${selectedAgent.thought}")`;
+        reply = `우-아! (${selectedAgent.thought})`;
       }
       selectedAgent.shout = reply;
       selectedAgent.shoutTimer = 240;
@@ -382,747 +864,70 @@
       if (box) box.innerHTML = `<span style="color:#4ade80">🗣️ ${selectedAgent.name}:</span> "${reply}"`;
     };
 
+    window.setCamMode = function(mode, agentId) {
+      if (agentId !== undefined) {
+        const found = agents.find(a => a.id === agentId);
+        if (found) selectedAgent = found;
+      }
+      camMode = mode;
+      lookYawOffset = 0;
+      lookPitch = mode === 'pov' ? 0.04 : 0.1;
+      updateButtons();
+      if (selectedAgent) showPersonCard(selectedAgent);
+    };
+
+    function updateButtons() {
+      document.getElementById('povBtn').classList.toggle('active', camMode === 'pov');
+      document.getElementById('followBtn').classList.toggle('active', camMode === 'follow');
+      document.getElementById('skyBtn').classList.toggle('active', camMode === 'sky');
+    }
+
     function showPersonCard(p) {
       const card = document.getElementById('personCard');
       card.style.display = 'block';
-      const diaryHtml = (p.diary || []).map(d => `<div style="margin-top:3px;font-size:0.79rem;color:#cbd5e1;">• ${d}</div>`).join('');
+      const diaryHtml = (p.diary || []).map(d => `<div style="margin-top:3px;font-size:0.78rem;color:#cbd5e1;">• ${d}</div>`).join('');
       card.innerHTML = `
         <strong>${p.sex === 'F' ? '👩' : '👨'} #${p.id} ${p.name}</strong> (${p.age}세)<br>
-        <div style="font-size:0.79rem;color:#94a3b8;margin:3px 0 6px;">🧬 텔로미어 ${p.telo}% · ⚡ 체력 ${p.energy}% · 🤝 협동성 ${p.coop}%</div>
-        <div style="background:rgba(251,191,36,0.12);border-left:2px solid #fbbf24;padding:5px 8px;margin-bottom:6px;font-size:0.81rem;color:#fef3c7;">💭 "${p.thought}"</div>
+        <div style="font-size:0.78rem;color:#94a3b8;margin:3px 0 6px;">🧬 텔로미어 ${p.telo}% · ⚡ 체력 ${p.energy}% · 🤝 협동성 ${p.coop}%</div>
         <div style="border-top:1px solid #334155;padding-top:5px;margin-bottom:7px;"><b>오늘 24시간 일상</b>${diaryHtml}</div>
-        <div style="display:flex;gap:6px;margin-bottom:7px;">
-          <button class="btn ${zoomMode === 'pov' ? 'active' : ''}" style="flex:1;padding:5px 8px;font-size:0.78rem;" onclick="enterPOV(${p.id})">👁️ 이 사람 눈으로 보기</button>
-          <button class="btn ${zoomMode === 'follow' ? 'active' : ''}" style="flex:1;padding:5px 8px;font-size:0.78rem;" onclick="focusAgent(${p.id})">🗺️ 위에서 따라가기</button>
-        </div>
         <div style="display:flex;gap:5px;">
           <input id="talkInput" type="text" placeholder="원시인에게 말 걸기..." style="flex:1;background:#0b1220;border:1px solid #334155;color:#f8fafc;padding:4px 8px;border-radius:6px;font-size:0.78rem;" onkeydown="if(event.key==='Enter')talkToPerson()" />
           <button class="btn active" style="padding:4px 9px;font-size:0.76rem;" onclick="talkToPerson()">전송</button>
         </div>
-        <div id="talkReply" style="margin-top:5px;font-size:0.79rem;color:#e2e8f0;"></div>
+        <div id="talkReply" style="margin-top:5px;font-size:0.78rem;color:#e2e8f0;"></div>
       `;
     }
 
-    function loop() {
-      tick++;
-      if (world && animRunning) {
-        updateAgents();
-        drawWorld();
-      }
-      requestAnimationFrame(loop);
+    function renderLogs() {
+      const dl = document.getElementById('dailyLogs');
+      dl.innerHTML = [...world.daily_logs].reverse().map(d =>
+        `<div class="log-item"><span class="tag">[DAY ${d.day} · ${d.date_label}]</span>인구 ${d.pop}명 (출생 +${d.births} / 사망 -${d.deaths}) · 24시간 이동 ${d.moves}회 · 거주지 ${d.occ}곳</div>`
+      ).join('');
+      const ev = document.getElementById('eventsList');
+      ev.innerHTML = [...world.events].reverse().map(e =>
+        `<div class="log-item"><span class="tag">[${e.year}]</span>${e.text}</div>`
+      ).join('');
     }
 
-    function updateAgents() {
-      const H = world.meta.height, W = world.meta.width;
-      for (const a of agents) {
-        a.r += a.vr;
-        a.c += a.vc;
-        const rr = Math.max(0, Math.min(H - 1, Math.round(a.r)));
-        const cc = ((Math.round(a.c) % W) + W) % W;
-        if (world.terrain[rr][cc] === 0 || Math.hypot(a.r - a.baseR, a.c - a.baseC) > 1.3) {
-          a.vr = (a.baseR - a.r) * 0.02 + (Math.random() - 0.5) * 0.01;
-          a.vc = (a.baseC - a.c) * 0.02 + (Math.random() - 0.5) * 0.01;
-        } else if (Math.random() < 0.02) {
-          a.vr = (Math.random() - 0.5) * 0.016;
-          a.vc = (Math.random() - 0.5) * 0.016;
-        }
-        // 소수 인원(2명 등)일 때는 서로 너무 멀어지지 않고 가끔 다가가며 교감
-        if (agents.length === 2) {
-          const other = agents.find(o => o.id !== a.id);
-          if (other) {
-            const distToOther = Math.hypot(other.r - a.r, other.c - a.c);
-            if (distToOther > 1.8) {
-              a.vr += (other.r - a.r) * 0.004;
-              a.vc += (other.c - a.c) * 0.004;
-            }
-          }
-        }
-        const speed = Math.hypot(a.vr, a.vc);
-        if (speed > 0.002) {
-          a.angle = Math.atan2(a.vr, a.vc);
-          a.phase += speed * 14;
-        }
-        if (a.shoutTimer > 0) a.shoutTimer--;
-        // 가까운 먹이·불씨로 이동 반응
-        for (const ef of effects) {
-          const d = Math.hypot(ef.r - a.r, ef.c - a.c);
-          if (d < 4.5 && (ef.type === 'food' || ef.type === 'fire')) {
-            a.vr += (ef.r - a.r) * 0.002;
-            a.vc += (ef.c - a.c) * 0.002;
-          } else if (d < 3.5 && ef.type === 'bolt') {
-            a.vr -= (ef.r - a.r) * 0.006;
-            a.vc -= (ef.c - a.c) * 0.006;
-          }
-        }
-        if (tick % 12 === 0) {
-          a.trail.push([a.r, a.c]);
-          if (a.trail.length > 28) a.trail.shift();
-        }
-      }
-      effects = effects.filter(ef => --ef.ttl > 0);
+    function renderPeopleFeed() {
+      const feed = document.getElementById('peopleFeed');
+      feed.innerHTML = (world.people || []).map(p => `
+        <div class="log-item" style="cursor:pointer;" onclick="setCamMode('pov', ${p.id})">
+          <span class="tag">${p.sex === 'F' ? '👩' : '👨'} #${p.id} ${p.name} (${p.age}세)</span>
+          <span style="color:#94a3b8;font-size:0.78rem;">🧬${p.telo}% · ⚡${p.energy}%</span><br>
+          <span style="font-size:0.82rem;color:#fde68a;">💭 "${p.thought}"</span><br>
+          <span style="font-size:0.79rem;color:#94a3b8;">${p.diary.join(' → ')}</span>
+        </div>
+      `).join('');
     }
-
-    function getCamera() {
-      const H = world.meta.height, W = world.meta.width;
-      let viewR0 = 0, viewC0 = 0, viewRows = H, viewCols = W;
-      if (zoomMode === 'follow' && selectedAgent) {
-        viewRows = 7.5;
-        viewCols = 15;
-        viewR0 = Math.max(0, Math.min(H - viewRows, selectedAgent.r - viewRows / 2));
-        viewC0 = Math.max(0, Math.min(W - viewCols, selectedAgent.c - viewCols / 2));
-      } else if (zoomMode === 'origin') {
-        const [or, oc] = world.meta.origin;
-        viewRows = 14;
-        viewCols = 28;
-        viewR0 = Math.max(0, Math.min(H - viewRows, or - Math.floor(viewRows / 2)));
-        viewC0 = Math.max(0, Math.min(W - viewCols, oc - Math.floor(viewCols / 2)));
-      }
-      return { viewR0, viewC0, viewRows, viewCols };
-    }
-
-    function drawGTAPerson(px, py, scale, a, isSel) {
-      ctx.save();
-      ctx.translate(px, py);
-
-      if (isSel) {
-        ctx.beginPath();
-        ctx.arc(0, 0, 15 * scale, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-      }
-
-      // 바닥 그림자
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
-      ctx.beginPath();
-      ctx.ellipse(2 * scale, 3 * scale, 6 * scale, 4 * scale, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.rotate(a.angle);
-      const stride = Math.sin(a.phase) * 3.5 * scale;
-
-      // 양발 (걷기)
-      ctx.fillStyle = '#451a03';
-      ctx.beginPath();
-      ctx.ellipse(stride, -3.2 * scale, 2.6 * scale, 1.7 * scale, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.ellipse(-stride, 3.2 * scale, 2.6 * scale, 1.7 * scale, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // 몸통·어깨 (가죽옷)
-      ctx.fillStyle = a.outfit;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 4.2 * scale, 6.2 * scale, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(0,0,0,0.45)';
-      ctx.lineWidth = 0.8;
-      ctx.stroke();
-
-      // 양팔
-      ctx.fillStyle = '#e6b89c';
-      ctx.beginPath();
-      ctx.arc(-stride * 0.7, -6.0 * scale, 2.0 * scale, 0, Math.PI * 2);
-      ctx.arc(stride * 0.7, 6.0 * scale, 2.0 * scale, 0, Math.PI * 2);
-      ctx.fill();
-
-      // 나무 창(일부 인원)
-      if (a.hasSpear && scale >= 0.7) {
-        ctx.strokeStyle = '#78350f';
-        ctx.lineWidth = 1.6 * scale;
-        ctx.beginPath();
-        ctx.moveTo(-4 * scale, 6 * scale);
-        ctx.lineTo(10 * scale, 6 * scale);
-        ctx.stroke();
-        ctx.fillStyle = '#cbd5e1';
-        ctx.beginPath();
-        ctx.moveTo(10 * scale, 6 * scale);
-        ctx.lineTo(13 * scale, 5 * scale);
-        ctx.lineTo(13 * scale, 7 * scale);
-        ctx.fill();
-      }
-
-      // 머리 (피부 + 머리카락)
-      ctx.fillStyle = '#f1c2a0';
-      ctx.beginPath();
-      ctx.arc(1.2 * scale, 0, 3.8 * scale, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = a.hair;
-      ctx.beginPath();
-      ctx.arc(-0.2 * scale, 0, 3.8 * scale, Math.PI * 0.35, Math.PI * 1.65);
-      ctx.fill();
-
-      ctx.restore();
-    }
-
-    function normAngle(ang) {
-      while (ang > Math.PI) ang -= Math.PI * 2;
-      while (ang < -Math.PI) ang += Math.PI * 2;
-      return ang;
-    }
-
-    function drawFirstPerson(me) {
-      const H = world.meta.height, W = world.meta.width;
-      const cw = canvas.width, ch = canvas.height;
-      const nowHour = new Date().getHours();
-      const isNight = nowHour < 6 || nowHour >= 19;
-      const bob = Math.sin(me.phase * 1.1) * 4;
-      const horizon = ch * 0.48 + bob;
-      const fov = Math.PI * 0.58;
-
-      document.getElementById('hudOverlay').textContent =
-        `👁️ #${me.id} ${me.name}의 시선 (1인칭) · ${isNight ? '🌙 밤' : '☀️ 낮'} (${nowHour}시) · 화면 클릭으로 개입 가능`;
-
-      // 1. 하늘 그라데이션
-      const skyGrad = ctx.createLinearGradient(0, 0, 0, horizon);
-      if (isNight) {
-        skyGrad.addColorStop(0, '#020617');
-        skyGrad.addColorStop(1, '#0f172a');
-      } else {
-        skyGrad.addColorStop(0, '#0284c7');
-        skyGrad.addColorStop(0.65, '#38bdf8');
-        skyGrad.addColorStop(1, '#bae6fd');
-      }
-      ctx.fillStyle = skyGrad;
-      ctx.fillRect(0, 0, cw, horizon + 2);
-
-      // 태양 / 달 & 별
-      if (isNight) {
-        ctx.fillStyle = '#e2e8f0';
-        for (let i = 0; i < 40; i++) {
-          const sx = ((i * 197 + Math.floor(me.angle * 180)) % cw + cw) % cw;
-          const sy = (i * 73) % (horizon * 0.8);
-          ctx.fillRect(sx, sy, 2, 2);
-        }
-        const moonX = ((cw * 0.65 - me.angle * 160) % cw + cw) % cw;
-        ctx.fillStyle = '#fef08a';
-        ctx.beginPath();
-        ctx.arc(moonX, horizon * 0.3, 22, 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        const sunX = ((cw * 0.55 - me.angle * 180) % cw + cw) % cw;
-        const sunGrad = ctx.createRadialGradient(sunX, horizon * 0.28, 4, sunX, horizon * 0.28, 52);
-        sunGrad.addColorStop(0, '#fef9c3');
-        sunGrad.addColorStop(0.4, 'rgba(253, 224, 71, 0.7)');
-        sunGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
-        ctx.fillStyle = sunGrad;
-        ctx.beginPath();
-        ctx.arc(sunX, horizon * 0.28, 52, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // 2. 원근 지평선 지형 (바다·모래·초원·숲)
-      const groundGrad = ctx.createLinearGradient(0, horizon, 0, ch);
-      const myR = Math.max(0, Math.min(H - 1, Math.round(me.r)));
-      const myC = ((Math.round(me.c) % W) + W) % W;
-      const myT = world.terrain[myR][myC];
-      if (isNight) {
-        groundGrad.addColorStop(0, '#0f291e');
-        groundGrad.addColorStop(1, '#07130d');
-      } else if (myT === 1) {
-        groundGrad.addColorStop(0, '#78716c');
-        groundGrad.addColorStop(1, '#44403c');
-      } else {
-        groundGrad.addColorStop(0, '#3f8f4e');
-        groundGrad.addColorStop(1, '#1e4625');
-      }
-      ctx.fillStyle = groundGrad;
-      ctx.fillRect(0, horizon, cw, ch - horizon);
-
-      // 전방 지형 스트립(바다/모래/숲 색감 반영)
-      const strips = 36;
-      for (let s = 0; s < strips; s++) {
-        const ang = me.angle - fov / 2 + (s / strips) * fov;
-        for (let dist = 1.0; dist <= 9.0; dist += 1.2) {
-          const sr = Math.max(0, Math.min(H - 1, Math.round(me.r + Math.sin(ang) * dist)));
-          const sc = ((Math.round(me.c + Math.cos(ang) * dist) % W) + W) % W;
-          const st = world.terrain[sr][sc];
-          if (st === 0) {
-            const py = horizon + (ch - horizon) * (1 / (dist * 0.8 + 0.5));
-            const stripW = cw / strips + 2;
-            ctx.fillStyle = isNight ? 'rgba(14, 116, 144, 0.35)' : 'rgba(14, 165, 233, 0.45)';
-            ctx.fillRect((s / strips) * cw, horizon, stripW, Math.max(8, py - horizon));
-            break;
-          }
-        }
-      }
-
-      // 3. 시야 내 모든 오브젝트 수집 후 거리순(먼 것 -> 가까운 것) 정렬
-      const items = [];
-      for (const p of props) {
-        const dr = p.r - me.r, dc = p.c - me.c;
-        const d = Math.hypot(dr, dc);
-        if (d < 0.25 || d > 11) continue;
-        const diff = normAngle(Math.atan2(dr, dc) - me.angle);
-        if (Math.abs(diff) > fov * 0.68) continue;
-        items.push({ kind: p.type, d, diff, s: p.s });
-      }
-
-      // 발원지 모닥불
-      const [or, oc] = world.meta.origin;
-      {
-        const dr = or + 0.5 - me.r, dc = oc + 0.5 - me.c;
-        const d = Math.hypot(dr, dc);
-        const diff = normAngle(Math.atan2(dr, dc) - me.angle);
-        if (d > 0.25 && d < 12 && Math.abs(diff) < fov * 0.68) {
-          items.push({ kind: 'campfire', d, diff });
-        }
-      }
-
-      // 이펙트
-      for (const ef of effects) {
-        const dr = ef.r - me.r, dc = ef.c - me.c;
-        const d = Math.hypot(dr, dc);
-        const diff = normAngle(Math.atan2(dr, dc) - me.angle);
-        if (d > 0.2 && d < 12 && Math.abs(diff) < fov * 0.68) {
-          items.push({ kind: 'effect', ef, d, diff });
-        }
-      }
-
-      // 다른 원시인들
-      for (const a of agents) {
-        if (a.id === me.id) continue;
-        const dr = a.r - me.r, dc = a.c - me.c;
-        const d = Math.hypot(dr, dc);
-        if (d < 0.25 || d > 11) continue;
-        const diff = normAngle(Math.atan2(dr, dc) - me.angle);
-        if (Math.abs(diff) > fov * 0.68) continue;
-        items.push({ kind: 'person', a, d, diff });
-      }
-
-      items.sort((x, y) => y.d - x.d);
-
-      for (const it of items) {
-        const sx = cw * 0.5 + (it.diff / (fov * 0.5)) * (cw * 0.5);
-        const scale = Math.min(3.4, 2.3 / (it.d + 0.35));
-        const baseY = horizon + (ch - horizon) * Math.min(0.95, 0.9 / (it.d * 0.72 + 0.45));
-
-        if (it.kind === 'tree') {
-          const th = 125 * scale * (it.s || 0.8);
-          const tw = 56 * scale * (it.s || 0.8);
-          ctx.fillStyle = '#5c3a21';
-          ctx.fillRect(sx - tw * 0.14, baseY - th * 0.45, tw * 0.28, th * 0.45);
-          ctx.fillStyle = isNight ? '#0f3f21' : '#15803d';
-          ctx.beginPath();
-          ctx.arc(sx, baseY - th * 0.65, tw * 0.55, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = isNight ? '#14532d' : '#16a34a';
-          ctx.beginPath();
-          ctx.arc(sx - tw * 0.15, baseY - th * 0.78, tw * 0.4, 0, Math.PI * 2);
-          ctx.fill();
-        } else if (it.kind === 'rock') {
-          const rw = 38 * scale, rh = 24 * scale;
-          ctx.fillStyle = '#78716c';
-          ctx.beginPath();
-          ctx.ellipse(sx, baseY - rh * 0.35, rw, rh, 0, Math.PI, 0);
-          ctx.fill();
-        } else if (it.kind === 'campfire') {
-          const fh = 42 * scale;
-          const glow = ctx.createRadialGradient(sx, baseY - fh * 0.4, 2, sx, baseY - fh * 0.4, fh * 1.8);
-          glow.addColorStop(0, 'rgba(251, 146, 60, 0.95)');
-          glow.addColorStop(1, 'rgba(251, 146, 60, 0)');
-          ctx.fillStyle = glow;
-          ctx.beginPath();
-          ctx.arc(sx, baseY - fh * 0.4, fh * 1.8, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#f97316';
-          ctx.beginPath();
-          ctx.moveTo(sx - 12 * scale, baseY);
-          ctx.lineTo(sx, baseY - fh - Math.sin(tick * 0.25) * 6 * scale);
-          ctx.lineTo(sx + 12 * scale, baseY);
-          ctx.fill();
-        } else if (it.kind === 'effect') {
-          if (it.ef.type === 'food') {
-            ctx.fillStyle = '#ef4444';
-            ctx.beginPath();
-            ctx.arc(sx, baseY - 12 * scale, 10 * scale, 0, Math.PI * 2);
-            ctx.fill();
-          } else if (it.ef.type === 'fire') {
-            ctx.fillStyle = '#fb923c';
-            ctx.beginPath();
-            ctx.arc(sx, baseY - 18 * scale, 16 * scale, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        } else if (it.kind === 'person') {
-          const p = it.a;
-          const ph = 96 * scale;
-          const pw = 34 * scale;
-          // 그림자
-          ctx.fillStyle = 'rgba(0,0,0,0.28)';
-          ctx.beginPath();
-          ctx.ellipse(sx, baseY, pw * 0.55, pw * 0.2, 0, 0, Math.PI * 2);
-          ctx.fill();
-          // 다리
-          ctx.fillStyle = '#d6a584';
-          ctx.fillRect(sx - pw * 0.26, baseY - ph * 0.35, pw * 0.18, ph * 0.35);
-          ctx.fillRect(sx + pw * 0.08, baseY - ph * 0.35, pw * 0.18, ph * 0.35);
-          // 가죽옷 몸통
-          ctx.fillStyle = p.outfit;
-          ctx.beginPath();
-          ctx.roundRect(sx - pw * 0.42, baseY - ph * 0.76, pw * 0.84, ph * 0.45, 6 * scale);
-          ctx.fill();
-          // 창
-          if (p.hasSpear) {
-            ctx.strokeStyle = '#78350f';
-            ctx.lineWidth = Math.max(1.5, 3 * scale);
-            ctx.beginPath();
-            ctx.moveTo(sx + pw * 0.48, baseY);
-            ctx.lineTo(sx + pw * 0.54, baseY - ph * 1.15);
-            ctx.stroke();
-          }
-          // 얼굴 & 머리카락
-          ctx.fillStyle = '#f1c2a0';
-          ctx.beginPath();
-          ctx.arc(sx, baseY - ph * 0.88, pw * 0.32, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = p.hair;
-          if (p.sex === 'F') {
-            ctx.beginPath();
-            ctx.arc(sx, baseY - ph * 0.89, pw * 0.36, Math.PI * 0.85, Math.PI * 2.15);
-            ctx.fill();
-            ctx.fillRect(sx - pw * 0.36, baseY - ph * 0.89, pw * 0.14, ph * 0.28);
-            ctx.fillRect(sx + pw * 0.22, baseY - ph * 0.89, pw * 0.14, ph * 0.28);
-          } else {
-            ctx.beginPath();
-            ctx.arc(sx, baseY - ph * 0.91, pw * 0.33, Math.PI, Math.PI * 2);
-            ctx.fill();
-          }
-          // 가까운 사람 이름/말풍선
-          if (it.d < 4.5) {
-            ctx.font = `${Math.max(11, Math.round(11 * scale))}px "Noto Sans KR", sans-serif`;
-            const lbl = p.shoutTimer > 0 && p.shout ? `${p.name}: ${p.shout.slice(0, 16)}` : `#${p.id} ${p.name}`;
-            ctx.textAlign = 'center';
-            ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
-            const tw = ctx.measureText(lbl).width + 12;
-            ctx.fillRect(sx - tw / 2, baseY - ph * 1.15 - 16, tw, 18);
-            ctx.fillStyle = '#fef3c7';
-            ctx.fillText(lbl, sx, baseY - ph * 1.15 - 3);
-          }
-        }
-      }
-
-      // 비/벼락 전체 화면 이펙트
-      for (const ef of effects) {
-        if (ef.type === 'rain') {
-          ctx.strokeStyle = 'rgba(125, 211, 252, 0.55)';
-          ctx.lineWidth = 1.6;
-          for (let i = 0; i < 45; i++) {
-            const rx = (i * 97 + tick * 5) % cw;
-            const ry = (i * 61 + tick * 12) % ch;
-            ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 4, ry + 16); ctx.stroke();
-          }
-        } else if (ef.type === 'bolt' && ef.ttl > 240) {
-          ctx.fillStyle = 'rgba(254, 240, 138, 0.42)';
-          ctx.fillRect(0, 0, cw, ch);
-        }
-      }
-
-      // 4. 1인칭 시점 내 손 / 나무창 (화면 하단 우측)
-      if (me.hasSpear) {
-        ctx.strokeStyle = '#78350f';
-        ctx.lineWidth = 10;
-        ctx.beginPath();
-        ctx.moveTo(cw * 0.84, ch + 10);
-        ctx.lineTo(cw * 0.72, ch * 0.62 + bob * 1.4);
-        ctx.stroke();
-        ctx.fillStyle = '#cbd5e1';
-        ctx.beginPath();
-        ctx.moveTo(cw * 0.72, ch * 0.62 + bob * 1.4);
-        ctx.lineTo(cw * 0.695, ch * 0.54 + bob * 1.4);
-        ctx.lineTo(cw * 0.74, ch * 0.58 + bob * 1.4);
-        ctx.fill();
-      } else {
-        ctx.fillStyle = '#e6b89c';
-        ctx.beginPath();
-        ctx.ellipse(cw * 0.78, ch * 0.92 + bob * 1.4, 28, 46, -0.35, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // 5. 내가 방금 한 말/속마음 자막 (화면 하단 중앙)
-      const subText = (me.shoutTimer > 0 && me.shout) ? `🗣️ "${me.shout}"` : `💭 "${me.thought}"`;
-      ctx.font = '14px "Noto Sans KR", sans-serif';
-      const stw = ctx.measureText(subText).width + 26;
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-      ctx.beginPath();
-      ctx.roundRect(cw / 2 - stw / 2, ch - 44, stw, 30, 8);
-      ctx.fill();
-      ctx.fillStyle = '#fef3c7';
-      ctx.textAlign = 'center';
-      ctx.fillText(subText, cw / 2, ch - 24);
-    }
-
-    function drawWorld() {
-      if (zoomMode === 'pov' && selectedAgent) {
-        drawFirstPerson(selectedAgent);
-        return;
-      }
-      const H = world.meta.height, W = world.meta.width;
-      const cw = canvas.width, ch = canvas.height;
-      const { viewR0, viewC0, viewRows, viewCols } = getCamera();
-      const cellW = cw / viewCols;
-      const cellH = ch / viewRows;
-
-      const nowHour = new Date().getHours();
-      const isNight = nowHour < 6 || nowHour >= 19;
-      document.getElementById('hudOverlay').textContent = zoomMode === 'follow' && selectedAgent
-        ? `🎯 ${selectedAgent.name} 추적 중 · ${isNight ? '🌙 밤' : '☀️ 낮'} (${nowHour}시)`
-        : (isNight
-          ? `🌙 밤 (${nowHour}시) · 사람을 클릭하면 GTA처럼 클로즈업해서 따라다녀요!`
-          : `☀️ 낮 (${nowHour}시) · 사람을 클릭하면 GTA처럼 클로즈업해서 따라다녀요!`);
-
-      // 1. 부드러운 자연 지형 (바다 + 해변 모래 + 초원 + 숲)
-      ctx.fillStyle = '#072238';
-      ctx.fillRect(0, 0, cw, ch);
-
-      const startR = Math.floor(viewR0) - 1;
-      const startC = Math.floor(viewC0) - 1;
-      for (let r = 0; r <= viewRows + 2; r++) {
-        for (let c = 0; c <= viewCols + 2; c++) {
-          const gr = startR + r;
-          if (gr < 0 || gr >= H) continue;
-          const gc = ((startC + c) % W + W) % W;
-          const t = world.terrain[gr][gc];
-          const drawX = (startC + c - viewC0) * cellW;
-          const drawY = (startR + r - viewR0) * cellH;
-
-          if (t === 0) {
-            // 바다 물결
-            const waveAlpha = 0.06 + 0.04 * Math.sin(tick * 0.04 + gr * 0.7 + gc * 0.5);
-            ctx.fillStyle = `rgba(56, 189, 248, ${waveAlpha})`;
-            ctx.fillRect(drawX, drawY, Math.ceil(cellW) + 1, Math.ceil(cellH) + 1);
-            continue;
-          }
-
-          // 해안 모래 테두리 + 둥근 대륙 느낌
-          const hasSeaAdj = (gr > 0 && world.terrain[gr - 1][gc] === 0) ||
-                            (gr < H - 1 && world.terrain[gr + 1][gc] === 0) ||
-                            world.terrain[gr][(gc + 1) % W] === 0 ||
-                            world.terrain[gr][(gc - 1 + W) % W] === 0;
-          if (hasSeaAdj) {
-            ctx.fillStyle = '#c2a673'; // 모래사장
-            ctx.beginPath();
-            ctx.roundRect(drawX - 2, drawY - 2, cellW + 4, cellH + 4, cellW * 0.28);
-            ctx.fill();
-          }
-
-          ctx.fillStyle = t === 1 ? '#646958' : (t === 2 ? '#2f6e40' : '#1f8449');
-          ctx.beginPath();
-          ctx.roundRect(drawX + (hasSeaAdj ? 2 : -1), drawY + (hasSeaAdj ? 2 : -1), cellW + (hasSeaAdj ? -4 : 2), cellH + (hasSeaAdj ? -4 : 2), hasSeaAdj ? cellW * 0.22 : 0);
-          ctx.fill();
-        }
-      }
-
-      // 2. 자연 오브젝트(나무·바위)
-      const objScale = zoomMode === 'follow' ? 1.3 : (zoomMode === 'origin' ? 0.85 : 0.45);
-      for (const p of props) {
-        const px = (p.c - viewC0) * cellW;
-        const py = (p.r - viewR0) * cellH;
-        if (px < -30 || px > cw + 30 || py < -30 || py > ch + 30) continue;
-        if (p.type === 'tree') {
-          ctx.fillStyle = 'rgba(0,0,0,0.25)';
-          ctx.beginPath();
-          ctx.arc(px + 3 * objScale, py + 3 * objScale, 10 * p.s * objScale, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#14532d';
-          ctx.beginPath();
-          ctx.arc(px, py, 10 * p.s * objScale, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#166534';
-          ctx.beginPath();
-          ctx.arc(px - 2 * objScale, py - 2 * objScale, 6.5 * p.s * objScale, 0, Math.PI * 2);
-          ctx.fill();
-        } else {
-          ctx.fillStyle = '#78716c';
-          ctx.beginPath();
-          ctx.ellipse(px, py, 8 * objScale, 6 * objScale, 0.4, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-
-      // 3. 발원지 모닥불
-      const [or, oc] = world.meta.origin;
-      const ox = (oc - viewC0 + 0.5) * cellW;
-      const oy = (or - viewR0 + 0.5) * cellH;
-      if (ox >= -50 && ox <= cw + 50 && oy >= -50 && oy <= ch + 50) {
-        const glow = (22 + Math.sin(tick * 0.16) * 5) * objScale;
-        const grad = ctx.createRadialGradient(ox, oy, 2, ox, oy, glow * 2);
-        grad.addColorStop(0, 'rgba(251, 146, 60, 0.85)');
-        grad.addColorStop(1, 'rgba(251, 146, 60, 0)');
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(ox, oy, glow * 2, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = '#fbbf24';
-        ctx.beginPath();
-        ctx.arc(ox, oy, 4.5 * objScale, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // 4. 추적 발자취
-      if (zoomMode === 'follow' && selectedAgent && selectedAgent.trail.length > 1) {
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.75)';
-        ctx.lineWidth = 2.2;
-        ctx.setLineDash([5, 5]);
-        ctx.beginPath();
-        selectedAgent.trail.forEach(([tr, tc], idx) => {
-          const tx = (tc - viewC0 + 0.5) * cellW;
-          const ty = (tr - viewR0 + 0.5) * cellH;
-          if (idx === 0) ctx.moveTo(tx, ty); else ctx.lineTo(tx, ty);
-        });
-        ctx.stroke();
-        ctx.setLineDash([]);
-      }
-
-      // 4-1. 상호작용 이펙트 그리기 (먹이, 불씨, 비, 벼락)
-      for (const ef of effects) {
-        const ex = (ef.c - viewC0) * cellW;
-        const ey = (ef.r - viewR0) * cellH;
-        if (ef.type === 'food') {
-          ctx.fillStyle = '#ef4444';
-          ctx.beginPath();
-          ctx.arc(ex, ey, 6 * objScale, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#22c55e';
-          ctx.fillRect(ex - 1, ey - 8 * objScale, 2, 4);
-        } else if (ef.type === 'fire') {
-          const fg = (16 + Math.sin(tick * 0.3) * 4) * objScale;
-          const grd = ctx.createRadialGradient(ex, ey, 2, ex, ey, fg * 1.6);
-          grd.addColorStop(0, 'rgba(251, 146, 60, 0.9)');
-          grd.addColorStop(1, 'rgba(251, 146, 60, 0)');
-          ctx.fillStyle = grd;
-          ctx.beginPath();
-          ctx.arc(ex, ey, fg * 1.6, 0, Math.PI * 2);
-          ctx.fill();
-        } else if (ef.type === 'rain') {
-          ctx.strokeStyle = 'rgba(125, 211, 252, 0.7)';
-          ctx.lineWidth = 1.5;
-          for (let i = 0; i < 16; i++) {
-            const rx = ex + ((i * 23 + tick * 3) % 80) - 40;
-            const ry = ey + ((i * 17 + tick * 6) % 60) - 30;
-            ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 3, ry + 10); ctx.stroke();
-          }
-        } else if (ef.type === 'bolt' && ef.ttl > 240) {
-          ctx.fillStyle = 'rgba(254, 240, 138, 0.35)';
-          ctx.fillRect(0, 0, cw, ch);
-        }
-      }
-
-      // 5. GTA 스타일 사람 렌더링
-      const personScale = zoomMode === 'follow' ? 1.45 : (zoomMode === 'origin' ? 0.92 : 0.42);
-      for (const a of agents) {
-        const px = (a.c - viewC0 + 0.5) * cellW;
-        const py = (a.r - viewR0 + 0.5) * cellH;
-        if (px < -20 || px > cw + 20 || py < -20 || py > ch + 20) continue;
-        drawGTAPerson(px, py, personScale, a, selectedAgent && selectedAgent.id === a.id);
-      }
-
-      // 6. 속마음 & 원시어 말풍선
-      const PRIMITIVE_WORDS = ['카-루! (먹이)', '하-온~ (따뜻)', '우-리! (함께)', '아-루? (저게 뭐지)'];
-      const bubbleTargets = selectedAgent ? [selectedAgent] : agents.filter((_, i) => i % 34 === (Math.floor(tick / 150) % 34)).slice(0, 2);
-      ctx.font = '12px "Noto Sans KR", sans-serif';
-      for (const b of bubbleTargets) {
-        const bx = (b.c - viewC0 + 0.5) * cellW;
-        const by = (b.r - viewR0 + 0.5) * cellH - 18 * personScale;
-        if (bx < 40 || bx > cw - 40 || by < 24 || by > ch - 10) continue;
-        let label = '';
-        if (b.shoutTimer > 0 && b.shout) {
-          label = `🗣️ ${b.name}: ${b.shout.slice(0, 24)}${b.shout.length > 24 ? '…' : ''}`;
-        } else if (!selectedAgent && (tick % 300 > 150)) {
-          label = `🗣️ ${b.name}: "${PRIMITIVE_WORDS[b.id % PRIMITIVE_WORDS.length]}"`;
-        } else {
-          label = `💭 ${b.name}: ${b.thought.slice(0, 20)}${b.thought.length > 20 ? '…' : ''}`;
-        }
-        const tw = ctx.measureText(label).width + 16;
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.90)';
-        ctx.beginPath();
-        ctx.roundRect(bx - tw / 2, by - 18, tw, 22, 6);
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(251, 191, 36, 0.6)';
-        ctx.lineWidth = 1;
-        ctx.stroke();
-        ctx.fillStyle = '#fef3c7';
-        ctx.textAlign = 'center';
-        ctx.fillText(label, bx, by - 3);
-      }
-
-      if (isNight) {
-        ctx.fillStyle = 'rgba(4, 10, 24, 0.35)';
-        ctx.fillRect(0, 0, cw, ch);
-      }
-    }
-
-    canvas.addEventListener('click', (e) => {
-      if (!world) return;
-      const rect = canvas.getBoundingClientRect();
-      const x = (e.clientX - rect.left) * (canvas.width / rect.width);
-      const y = (e.clientY - rect.top) * (canvas.height / rect.height);
-      const { viewR0, viewC0, viewRows, viewCols } = getCamera();
-      const cellW = canvas.width / viewCols;
-      const cellH = canvas.height / viewRows;
-
-      // 개입 모드가 켜져 있으면 지도에 먹이/불씨/비/벼락 투하!
-      if (actionMode) {
-        let gr, gc;
-        if (zoomMode === 'pov' && selectedAgent) {
-          gr = selectedAgent.r + Math.sin(selectedAgent.angle) * 2.5;
-          gc = selectedAgent.c + Math.cos(selectedAgent.angle) * 2.5;
-        } else {
-          gr = viewR0 + y / cellH;
-          gc = viewC0 + x / cellW;
-        }
-        effects.push({ type: actionMode, r: gr, c: gc, ttl: 260 });
-        const shouts = {
-          food: '카-루!! (하늘에서 열매가!)',
-          fire: '하-온!! (따뜻한 불씨다!)',
-          rain: '슈-아~ (시원한 비가 와!)',
-          bolt: '우-아!! (벼락이다, 피해!)'
-        };
-        for (const a of agents) {
-          if (Math.hypot(a.r - gr, a.c - gc) < 4.5) {
-            a.shout = shouts[actionMode];
-            a.shoutTimer = 200;
-            if (actionMode === 'food') a.energy = Math.min(100, a.energy + 15);
-          }
-        }
-        return;
-      }
-
-      let best = null, bestDist = 30;
-      for (const a of agents) {
-        const px = (a.c - viewC0 + 0.5) * cellW;
-        const py = (a.r - viewR0 + 0.5) * cellH;
-        const d = Math.hypot(px - x, py - y);
-        if (d < bestDist) { bestDist = d; best = a; }
-      }
-      if (best) {
-        selectedAgent = best;
-        zoomMode = 'follow';
-        updateFollowBtn();
-        showPersonCard(best);
-      } else {
-        selectedAgent = null;
-        if (zoomMode === 'follow') zoomMode = 'origin';
-        updateFollowBtn();
-        document.getElementById('personCard').style.display = 'none';
-      }
-    });
 
     document.getElementById('toggleAnim').addEventListener('click', (e) => {
       animRunning = !animRunning;
       e.target.textContent = animRunning ? '⏸ 세상 일시정지' : '▶ 세상 재생';
     });
-    document.getElementById('zoomOrigin').addEventListener('click', () => { zoomMode = 'origin'; updateFollowBtn(); drawWorld(); });
-    document.getElementById('zoomWorld').addEventListener('click', () => { zoomMode = 'world'; updateFollowBtn(); drawWorld(); });
-    document.getElementById('povBtn').addEventListener('click', () => { enterPOV(); });
-    document.getElementById('unfollowBtn').addEventListener('click', () => {
-      selectedAgent = null;
-      zoomMode = 'origin';
-      updateFollowBtn();
-      document.getElementById('personCard').style.display = 'none';
-      drawWorld();
-    });
+    document.getElementById('povBtn').addEventListener('click', () => setCamMode('pov'));
+    document.getElementById('followBtn').addEventListener('click', () => setCamMode('follow'));
+    document.getElementById('skyBtn').addEventListener('click', () => setCamMode('sky'));
 
     init();
   </script>
