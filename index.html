@@ -1257,6 +1257,13 @@
         scene.add(caveGroup);
         obstacles.push({ x: caveX - 2.4, z: caveZ, r: 1.8 });
         obstacles.push({ x: caveX + 2.4, z: caveZ, r: 1.8 });
+        for (let d = 3; d <= 18; d += 3) {
+          const wxL = caveX + Math.cos(rotY) * (-2.8) + Math.sin(rotY) * (-d);
+          const wzL = caveZ - Math.sin(rotY) * (-2.8) + Math.cos(rotY) * (-d);
+          const wxR = caveX + Math.cos(rotY) * (2.8) + Math.sin(rotY) * (-d);
+          const wzR = caveZ - Math.sin(rotY) * (2.8) + Math.cos(rotY) * (-d);
+          obstacles.push({ x: wxL, z: wzL, r: 1.6 }, { x: wxR, z: wzR, r: 1.6 });
+        }
       });
 
       // 원시 인류 3D 캐릭터 생성 (남녀 2명: 아란 & 리나 — 서로 마주 보며 시작)
@@ -1601,6 +1608,18 @@
             a.vz += (dx / dist) * 0.02;
           }
         }
+        // 야생동물 몸통과도 겹치지 않게 밀어내기
+        for (const w of wildlife) {
+          const dx = nx - w.x;
+          const dz = nz - w.z;
+          const dist = Math.hypot(dx, dz);
+          const minDist = 0.95;
+          if (dist < minDist && dist > 0.0001) {
+            const push = (minDist - dist);
+            nx += (dx / dist) * push;
+            nz += (dz / dist) * push;
+          }
+        }
 
         const nh = getHeightAtWorld(nx, nz);
         if (nh > 0.35) {
@@ -1844,7 +1863,17 @@
           let blocked = nh <= 0.6 || Math.abs(nh - curH) > 0.65;
           if (!blocked) {
             for (const ob of obstacles) {
-              if (Math.hypot(nx - ob.x, nz - ob.z) < ob.r + 0.55) { blocked = true; break; }
+              if (Math.hypot(nx - ob.x, nz - ob.z) < ob.r + 0.65) { blocked = true; break; }
+            }
+          }
+          if (!blocked) {
+            for (const ag of agents) {
+              if (Math.hypot(nx - ag.x, nz - ag.z) < 0.95) { blocked = true; break; }
+            }
+          }
+          if (!blocked) {
+            for (const other of wildlife) {
+              if (other !== w && Math.hypot(nx - other.x, nz - other.z) < 1.05) { blocked = true; break; }
             }
           }
           if (!blocked) { w.x = nx; w.z = nz; }
