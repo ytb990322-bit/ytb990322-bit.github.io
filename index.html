@@ -195,9 +195,9 @@
       <h1>🌍 가상 지구 1:1 관찰소</h1>
     </div>
     <div class="hud-right">
-      <div class="hud-chip" id="clockChip">⏰ 로딩 중...</div>
-      <div class="hud-chip" id="popChip">👥 인류 -명</div>
-      <div class="hud-chip" id="teloChip">🧬 평균 텔로미어 -</div>
+      <div class="hud-chip" id="clockChip">⏳ BCE 9,990 · 1턴</div>
+      <div class="hud-chip" id="popChip">👥 세계 428만 · 4대 세력</div>
+      <div class="hud-chip" id="teloChip">🌡️ -2.6°C · 기술 0.6 · 갈등 27</div>
     </div>
   </div>
 
@@ -221,6 +221,7 @@
 
     <div class="controls-bar">
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <button class="btn active" id="nextTurnBtn" onclick="advanceTurn()" style="background:#059669;border-color:#10b981;">⏭ 다음 10년 진행</button>
         <button class="btn active" id="toggleAnim">⏸ 세상 일시정지</button>
         <button class="btn active" id="povBtn">👁️ 1인칭 시점</button>
         <button class="btn" id="followBtn">🎥 위에서 따라가기</button>
@@ -228,14 +229,13 @@
         <button class="btn" id="skyBtn">🦅 하늘에서 보기</button>
       </div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-        <span style="font-size:0.78rem;color:#94a3b8;margin-right:2px;">🌍 대륙 탐험:</span>
-        <button class="btn" onclick="jumpRegion('africa')">아프리카</button>
-        <button class="btn" onclick="jumpRegion('europe')">유럽</button>
-        <button class="btn" onclick="jumpRegion('india')">인도</button>
-        <button class="btn" onclick="jumpRegion('china')">중국</button>
-        <button class="btn" onclick="jumpRegion('korea')">한국</button>
-        <button class="btn" onclick="jumpRegion('japan')">일본</button>
-        <button class="btn" onclick="jumpRegion('usa')">미국</button>
+        <span style="font-size:0.78rem;color:#94a3b8;margin-right:2px;">🌍 세력·대륙:</span>
+        <button class="btn" onclick="jumpRegion('africa')">🏕️ 나투프(레반트)</button>
+        <button class="btn" onclick="jumpRegion('europe')">🐘 유라시아(매머드)</button>
+        <button class="btn" onclick="jumpRegion('usa')">🦬 아메리카(타루)</button>
+        <button class="btn" onclick="jumpRegion('china')">🌾 동아시아(황하)</button>
+        <button class="btn" onclick="jumpRegion('korea')">🇰🇷 한국</button>
+        <button class="btn" onclick="jumpRegion('japan')">🇯🇵 일본</button>
       </div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
         <span style="font-size:0.78rem;color:#94a3b8;margin-right:2px;">✨ 세상 개입:</span>
@@ -261,6 +261,34 @@
 
   <script>
     let world = null;
+    const simState = { turn: 1, pop: 428, temp: -2.6, tech: 0.6, stability: 52, conflict: 27, trade: 12 };
+    window.advanceTurn = function() {
+      simState.turn += 1;
+      simState.temp = +(simState.temp + 0.15).toFixed(2);
+      simState.pop += Math.floor(6 + Math.random() * 6);
+      simState.tech = +(simState.tech + 0.1).toFixed(1);
+      simState.conflict = Math.min(95, simState.conflict + Math.floor(1 + Math.random() * 4));
+      simState.trade = Math.min(90, simState.trade + 2);
+      const yr = `BCE ${9990 - (simState.turn - 1) * 10}`;
+      document.getElementById('clockChip').textContent = `⏳ ${yr} · ${simState.turn}턴`;
+      document.getElementById('popChip').textContent = `👥 세계 ${simState.pop}만 · 4대 세력`;
+      document.getElementById('teloChip').textContent = `🌡️ ${simState.temp.toFixed(1)}°C · 기술 ${simState.tech.toFixed(1)} · 갈등 ${simState.conflict}`;
+      const dl = document.getElementById('dailyLogs');
+      const ev = document.getElementById('eventsList');
+      if (dl) dl.insertAdjacentHTML('afterbegin', `<div class="log-item"><span class="tag">[${yr} · ${simState.turn}턴]</span>인구 ${simState.pop}만 · 기온 ${simState.temp.toFixed(1)}°C · 기술 ${simState.tech.toFixed(1)} · 갈등 ${simState.conflict}</div>`);
+      const turnEvents = [
+        '나투프 저장 구덩이 확장 및 내륙 유목민과 국경 투창전 발생',
+        '유라시아 초원 매머드 협동 사냥 확산, 검치호 습격 방어용 장창 개량',
+        '아메리카 타루 무리 50명대 부족 연합 결성, 흑요석 교역 시작',
+        '동아시아 황하·장강 상류 정착지 확대, 야생 벼 파종 실험 개시'
+      ];
+      const msg = turnEvents[(simState.turn - 2) % turnEvents.length];
+      if (ev) ev.insertAdjacentHTML('afterbegin', `<div class="log-item"><span class="tag">[${yr}]</span>${msg}</div>`);
+      if (agents.length > 0) {
+        agents[0].shout = `카-루! (${yr}, 새로운 10년이 지나고 있어!)`;
+        agents[0].shoutTimer = 180;
+      }
+    };
     let agents = [];
     let animRunning = true;
     let camMode = 'pov'; // 'pov', 'follow', 'free', 'sky'
@@ -383,10 +411,9 @@
       const res = await fetch('data/world.json?t=' + Date.now());
       world = await res.json();
 
-      document.getElementById('clockChip').textContent = `📅 DAY ${world.meta.day} · ${world.meta.current_year}`;
-      document.getElementById('popChip').textContent = `👥 원시 인류 ${world.meta.pop}명`;
-      const lastHist = world.history[world.history.length - 1];
-      document.getElementById('teloChip').textContent = `🧬 평균 텔로미어 ${lastHist ? lastHist.avg_telo : '-'}`;
+      document.getElementById('clockChip').textContent = `⏳ BCE ${9990 - (simState.turn - 1) * 10} · ${simState.turn}턴`;
+      document.getElementById('popChip').textContent = `👥 세계 ${simState.pop}만 · 4대 세력`;
+      document.getElementById('teloChip').textContent = `🌡️ ${simState.temp.toFixed(1)}°C · 기술 ${simState.tech.toFixed(1)} · 갈등 ${simState.conflict}`;
 
       initThree();
       renderLogs();
@@ -1021,7 +1048,33 @@
             const lower = new THREE.Mesh(new THREE.CapsuleGeometry(0.048, 0.22, 6, 8), tigerFurMat); lower.position.y = -0.36; lower.castShadow = true;
             lg.add(upper, lower); g.add(lg); legs.push(lg);
           });
-          g.add(chest, hip, neck, head, muzzle, eyeL, eyeR, earL, earR, tail);
+          const fangL = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.11, 5), new THREE.MeshStandardMaterial({ color: 0xfef9c3 }));
+          fangL.rotation.x = Math.PI; fangL.position.set(-0.04, 0.68, 0.80);
+          const fangR = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.11, 5), new THREE.MeshStandardMaterial({ color: 0xfef9c3 }));
+          fangR.rotation.x = Math.PI; fangR.position.set(0.04, 0.68, 0.80);
+          g.add(chest, hip, neck, head, muzzle, eyeL, eyeR, earL, earR, tail, fangL, fangR);
+        } else if (kind === 'mammoth') {
+          const mamMat = new THREE.MeshStandardMaterial({ map: makeFurTex('#4a3022', 'fur'), roughness: 0.94 });
+          const tuskMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.55 });
+          const body = new THREE.Mesh(new THREE.SphereGeometry(0.95, 16, 14), mamMat);
+          body.scale.set(0.92, 1.05, 1.38); body.position.set(0, 1.95, 0); body.castShadow = true;
+          const hump = new THREE.Mesh(new THREE.SphereGeometry(0.62, 12, 10), mamMat);
+          hump.position.set(0, 2.55, 0.55); hump.castShadow = true;
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.54, 14, 12), mamMat);
+          head.position.set(0, 2.35, 1.25); head.castShadow = true;
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.16, 1.45, 8), mamMat);
+          trunk.position.set(0, 1.55, 1.72); trunk.rotation.x = 0.25;
+          const tuskL = new THREE.Mesh(new THREE.ConeGeometry(0.07, 1.45, 8), tuskMat);
+          tuskL.position.set(-0.34, 1.95, 1.95); tuskL.rotation.x = 1.2; tuskL.rotation.z = 0.2;
+          const tuskR = new THREE.Mesh(new THREE.ConeGeometry(0.07, 1.45, 8), tuskMat);
+          tuskR.position.set(0.34, 1.95, 1.95); tuskR.rotation.x = 1.2; tuskR.rotation.z = -0.2;
+          [[-0.50, 0.65], [0.50, 0.65], [-0.50, -0.65], [0.50, -0.65]].forEach(([lx, lz]) => {
+            const lg = new THREE.Group(); lg.position.set(lx, 1.35, lz);
+            const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.23, 1.35, 8), mamMat);
+            seg.position.y = -0.68; seg.castShadow = true;
+            lg.add(seg); g.add(lg); legs.push(lg);
+          });
+          g.add(body, hump, head, trunk, tuskL, tuskR);
         } else if (kind === 'ox') {
           const hornM = new THREE.MeshStandardMaterial({ color: 0xd6d3d1, roughness: 0.7 });
           const chest = new THREE.Mesh(new THREE.SphereGeometry(0.38, 14, 12), oxFurMat);
@@ -1150,7 +1203,7 @@
       }
 
       const animalCounts = {
-        rat: 8, rabbit: 12, deer: 7, sheep: 6, horse: 4, ox: 3, dragon: 2, snake: 3, tiger: 2
+        rat: 6, rabbit: 10, deer: 7, sheep: 6, horse: 4, ox: 3, dragon: 2, snake: 3, tiger: 3, mammoth: 4
       };
       Object.entries(animalCounts).forEach(([kind, count]) => {
         for (let c = 0; c < count; c++) {
@@ -1189,7 +1242,23 @@
       windPollen = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0xfef9c3, size: 0.16, transparent: true, opacity: 0.65 }));
       scene.add(windPollen);
 
-      // 초기 고정 모닥불 없음: 인류가 스스로 불을 발견·피우기 전까지는 자연 상태 그대로!
+      // 1턴 외곽 방어용 윤번 화톳불(검치호 접근 차단) + 가시덤불 울타리 배치
+      window.spawnCampfire(originW.x + 5.2, originW.z - 4.2);
+      const fenceMat = new THREE.MeshStandardMaterial({ color: 0x3b2f21, roughness: 0.95 });
+      for (let f = 0; f < 10; f++) {
+        const ang = (f / 10) * Math.PI * 1.3 - 0.6;
+        const fx = originW.x + Math.cos(ang) * 9.5;
+        const fz = originW.z + Math.sin(ang) * 9.5;
+        const fy = getHeightAtWorld(fx, fz);
+        if (fy > 0.6) {
+          const stake = new THREE.Mesh(new THREE.ConeGeometry(0.18, 1.35, 5), fenceMat);
+          stake.position.set(fx, fy + 0.65, fz);
+          stake.rotation.z = (Math.random() - 0.5) * 0.35;
+          stake.castShadow = true;
+          scene.add(stake);
+          obstacles.push({ x: fx, z: fz, r: 0.65 });
+        }
+      }
       window.discoveredFire = false;
       window.spawnCampfire = function(fx, fz) {
         if (window.discoveredFire) return;
