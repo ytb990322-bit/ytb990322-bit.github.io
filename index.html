@@ -528,7 +528,7 @@
       }
       scene.fog = new THREE.FogExp2(fogColor, 0.00135);
 
-      camera = new THREE.PerspectiveCamera(62, w / h, 0.15, 4200);
+      camera = new THREE.PerspectiveCamera(62, w / h, 0.08, 4200);
       renderer = new THREE.WebGLRenderer({ antialias: true });
       renderer.setSize(w, h);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -571,22 +571,24 @@
       const sunGeo = new THREE.SphereGeometry(16, 24, 24);
       const sunMat = new THREE.MeshBasicMaterial({ color: isNight ? 0xfef9c3 : 0xffffff });
       const sunOrb = new THREE.Mesh(sunGeo, sunMat);
-      sunOrb.position.copy(sunPos);
-      scene.add(sunOrb);
-
+      // 낮에는 공 모양 덩어리 대신 눈부신 태양 코어 + 이중 대기 산란 코로나
       if (!isNight) {
         const gCv = document.createElement('canvas');
-        gCv.width = 128; gCv.height = 128;
+        gCv.width = 256; gCv.height = 256;
         const gCtx = gCv.getContext('2d');
-        const grd = gCtx.createRadialGradient(64, 64, 4, 64, 64, 64);
-        grd.addColorStop(0, 'rgba(255,255,235,1)');
-        grd.addColorStop(0.25, 'rgba(254,240,138,0.65)');
-        grd.addColorStop(1, 'rgba(254,240,138,0)');
-        gCtx.fillStyle = grd; gCtx.fillRect(0, 0, 128, 128);
-        const sunGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(gCv), blending: THREE.AdditiveBlending, depthWrite: false }));
-        sunGlow.scale.set(160, 160, 1);
+        const grd = gCtx.createRadialGradient(128, 128, 2, 128, 128, 128);
+        grd.addColorStop(0, 'rgba(255,255,250,1)');
+        grd.addColorStop(0.08, 'rgba(255,250,220,0.95)');
+        grd.addColorStop(0.24, 'rgba(254,235,165,0.45)');
+        grd.addColorStop(0.55, 'rgba(254,215,130,0.12)');
+        grd.addColorStop(1, 'rgba(254,215,130,0)');
+        gCtx.fillStyle = grd; gCtx.fillRect(0, 0, 256, 256);
+        const sunTex = new THREE.CanvasTexture(gCv);
+        const sunGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: sunTex, blending: THREE.AdditiveBlending, depthWrite: false }));
+        sunGlow.scale.set(280, 280, 1);
         sunGlow.position.copy(sunPos);
         scene.add(sunGlow);
+        sunOrb.visible = false;
       }
 
       // 별빛 (밤)
@@ -701,9 +703,29 @@
         roughness: 0.88
       });
 
-      // 거친 산악 암석 텍스처 + 어두운 이끼 바위 재질
-      rockMat.color.setHex(0x4b4843);
+      // 거친 화강암·현무암·이끼 얼룩 암석 텍스처 (돌멩이·바위 현실화)
+      function makeRealisticRockTex() {
+        const cv = document.createElement('canvas');
+        cv.width = 256; cv.height = 256;
+        const c2 = cv.getContext('2d');
+        c2.fillStyle = '#57534e';
+        c2.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < 1800; i++) {
+          const rx = Math.random() * 256, ry = Math.random() * 256;
+          const sz = 1 + Math.random() * 4;
+          const v = Math.random();
+          c2.fillStyle = v < 0.35 ? 'rgba(30,28,26,0.35)' : (v < 0.7 ? 'rgba(130,125,118,0.28)' : 'rgba(72,92,52,0.22)');
+          c2.fillRect(rx, ry, sz, sz);
+        }
+        const t = new THREE.CanvasTexture(cv);
+        t.colorSpace = THREE.SRGBColorSpace;
+        return t;
+      }
+      const realRockTex = makeRealisticRockTex();
+      rockMat.map = realRockTex;
+      rockMat.color.setHex(0xffffff);
       rockMat.roughness = 0.96;
+      rockMat.needsUpdate = true;
 
       // 울퉁불퉁하게 깎인 실제 바위 지오메트리
       function makeJaggedRockGeo(radius) {
@@ -909,105 +931,165 @@
         }
       }
 
+      // 실제 동물 털·무늬 프로시저럴 텍스처 (호랑이 줄무늬·사슴 반점·양모·털결)
+      function makeFurTex(baseHex, pattern) {
+        const cv = document.createElement('canvas');
+        cv.width = 128; cv.height = 128;
+        const c2 = cv.getContext('2d');
+        c2.fillStyle = baseHex;
+        c2.fillRect(0, 0, 128, 128);
+        for (let i = 0; i < 650; i++) {
+          const x = Math.random() * 128, y = Math.random() * 128;
+          c2.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.12)';
+          c2.fillRect(x, y, 2, 5);
+        }
+        if (pattern === 'tiger') {
+          c2.fillStyle = 'rgba(20,16,12,0.85)';
+          for (let s = 0; s < 14; s++) {
+            c2.fillRect(0, s * 9 + Math.random() * 2, 128, 3 + Math.random() * 2);
+          }
+        } else if (pattern === 'deer') {
+          c2.fillStyle = 'rgba(255,248,235,0.78)';
+          for (let d = 0; d < 28; d++) {
+            c2.beginPath();
+            c2.arc(Math.random() * 128, Math.random() * 128, 2.2 + Math.random() * 2.2, 0, Math.PI * 2);
+            c2.fill();
+          }
+        } else if (pattern === 'wool') {
+          for (let w = 0; w < 180; w++) {
+            c2.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.28)' : 'rgba(180,170,155,0.22)';
+            c2.beginPath();
+            c2.arc(Math.random() * 128, Math.random() * 128, 4 + Math.random() * 5, 0, Math.PI * 2);
+            c2.fill();
+          }
+        }
+        const t = new THREE.CanvasTexture(cv);
+        t.colorSpace = THREE.SRGBColorSpace;
+        return t;
+      }
+      const tigerFurMat = new THREE.MeshStandardMaterial({ map: makeFurTex('#c86d1f', 'tiger'), roughness: 0.88 });
+      const deerFurMat = new THREE.MeshStandardMaterial({ map: makeFurTex('#8c5327', 'deer'), roughness: 0.86 });
+      const woolMat = new THREE.MeshStandardMaterial({ map: makeFurTex('#e7e2d8', 'wool'), roughness: 0.96 });
+      const horseFurMat = new THREE.MeshStandardMaterial({ map: makeFurTex('#6e391b', 'fur'), roughness: 0.80 });
+      const oxFurMat = new THREE.MeshStandardMaterial({ map: makeFurTex('#3d2b20', 'fur'), roughness: 0.92 });
+      const rabbitFurMat = new THREE.MeshStandardMaterial({ map: makeFurTex('#c7bdb1', 'fur'), roughness: 0.92 });
+      const animalEyeMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
+      const hoofMat = new THREE.MeshStandardMaterial({ color: 0x1c1917, roughness: 0.7 });
+
       // 산짐승: 자(쥐)·축(소)·인(호랑이)·묘(토끼)·진(큰도마뱀/용)·사(뱀)·오(말)·미(양) + 사슴
       function buildAnimal(kind) {
         const g = new THREE.Group();
         const legs = [];
         if (kind === 'tiger') {
-          const fur = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.85 });
-          const belly = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.85 });
-          const stripe = new THREE.MeshStandardMaterial({ color: 0x1c1917, roughness: 0.9 });
-          const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.75, 8, 12), fur);
-          body.rotation.x = Math.PI / 2; body.position.y = 0.65; body.castShadow = true;
-          const head = new THREE.Mesh(new THREE.SphereGeometry(0.20, 12, 12), fur);
-          head.position.set(0, 0.78, 0.58); head.scale.set(1.0, 0.92, 1.1); head.castShadow = true;
-          const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.10, 10, 10), belly);
-          muzzle.position.set(0, 0.72, 0.75);
-          const earL = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.09, 6), fur); earL.position.set(-0.12, 0.96, 0.54);
-          const earR = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.09, 6), fur); earR.position.set(0.12, 0.96, 0.54);
-          const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, 0.55, 6, 8), fur);
-          tail.position.set(0, 0.62, -0.68); tail.rotation.x = -0.9;
-          for (let s = -2; s <= 2; s++) {
-            const st = new THREE.Mesh(new THREE.TorusGeometry(0.235, 0.018, 6, 12), stripe);
-            st.position.set(0, 0.65, s * 0.14);
-            g.add(st);
-          }
-          [[-0.14, 0.32], [0.14, 0.32], [-0.14, -0.32], [0.14, -0.32]].forEach(([lx, lz]) => {
-            const lg = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.42, 6, 8), fur);
-            lg.position.set(lx, 0.32, lz); lg.castShadow = true;
-            g.add(lg); legs.push(lg);
+          const belly = new THREE.MeshStandardMaterial({ color: 0xf5ebd6, roughness: 0.88 });
+          const chest = new THREE.Mesh(new THREE.SphereGeometry(0.26, 14, 12), tigerFurMat);
+          chest.scale.set(0.95, 0.95, 1.35); chest.position.set(0, 0.66, 0.20); chest.castShadow = true;
+          const hip = new THREE.Mesh(new THREE.SphereGeometry(0.23, 14, 12), tigerFurMat);
+          hip.scale.set(0.9, 0.92, 1.35); hip.position.set(0, 0.65, -0.22); hip.castShadow = true;
+          const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.21, 0.28, 10), tigerFurMat);
+          neck.position.set(0, 0.74, 0.45); neck.rotation.x = 0.75;
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 14, 14), tigerFurMat);
+          head.position.set(0, 0.80, 0.62); head.scale.set(1.02, 0.9, 1.08); head.castShadow = true;
+          const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 10), belly);
+          muzzle.position.set(0, 0.74, 0.78); muzzle.scale.set(1.1, 0.8, 1.0);
+          const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 6), animalEyeMat); eyeL.position.set(-0.07, 0.84, 0.76);
+          const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 6), animalEyeMat); eyeR.position.set(0.07, 0.84, 0.76);
+          const earL = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.08, 6), tigerFurMat); earL.position.set(-0.11, 0.96, 0.58);
+          const earR = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.08, 6), tigerFurMat); earR.position.set(0.11, 0.96, 0.58);
+          const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.032, 0.62, 6, 8), tigerFurMat);
+          tail.position.set(0, 0.58, -0.72); tail.rotation.x = -0.95;
+          [[-0.14, 0.30], [0.14, 0.30], [-0.14, -0.30], [0.14, -0.30]].forEach(([lx, lz]) => {
+            const lg = new THREE.Group(); lg.position.set(lx, 0.52, lz);
+            const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.24, 6, 8), tigerFurMat); upper.position.y = -0.14; upper.castShadow = true;
+            const lower = new THREE.Mesh(new THREE.CapsuleGeometry(0.048, 0.22, 6, 8), tigerFurMat); lower.position.y = -0.36; lower.castShadow = true;
+            lg.add(upper, lower); g.add(lg); legs.push(lg);
           });
-          g.add(body, head, muzzle, earL, earR, tail);
+          g.add(chest, hip, neck, head, muzzle, eyeL, eyeR, earL, earR, tail);
         } else if (kind === 'ox') {
-          const fur = new THREE.MeshStandardMaterial({ color: 0x3f2c22, roughness: 0.9 });
           const hornM = new THREE.MeshStandardMaterial({ color: 0xd6d3d1, roughness: 0.7 });
-          const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.36, 0.95, 8, 12), fur);
-          body.rotation.x = Math.PI / 2; body.position.y = 0.92; body.castShadow = true;
-          const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), fur);
-          head.position.set(0, 0.98, 0.72); head.scale.set(0.95, 0.95, 1.25);
-          const hL = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.28, 6), hornM); hL.position.set(-0.18, 1.18, 0.72); hL.rotation.z = 0.65;
-          const hR = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.28, 6), hornM); hR.position.set(0.18, 1.18, 0.72); hR.rotation.z = -0.65;
+          const chest = new THREE.Mesh(new THREE.SphereGeometry(0.38, 14, 12), oxFurMat);
+          chest.scale.set(0.95, 1.0, 1.4); chest.position.set(0, 0.94, 0.25); chest.castShadow = true;
+          const hip = new THREE.Mesh(new THREE.SphereGeometry(0.33, 14, 12), oxFurMat);
+          hip.scale.set(0.9, 0.95, 1.3); hip.position.set(0, 0.91, -0.25); hip.castShadow = true;
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 12), oxFurMat);
+          head.position.set(0, 0.96, 0.75); head.scale.set(0.92, 0.92, 1.28);
+          const hL = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.28, 6), hornM); hL.position.set(-0.18, 1.15, 0.74); hL.rotation.z = 0.65;
+          const hR = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.28, 6), hornM); hR.position.set(0.18, 1.15, 0.74); hR.rotation.z = -0.65;
           [[-0.20, 0.42], [0.20, 0.42], [-0.20, -0.42], [0.20, -0.42]].forEach(([lx, lz]) => {
-            const lg = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.54, 6, 8), fur);
-            lg.position.set(lx, 0.36, lz); lg.castShadow = true;
-            g.add(lg); legs.push(lg);
+            const lg = new THREE.Group(); lg.position.set(lx, 0.70, lz);
+            const seg = new THREE.Mesh(new THREE.CapsuleGeometry(0.072, 0.56, 6, 8), oxFurMat); seg.position.y = -0.34; seg.castShadow = true;
+            const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.08, 8), hoofMat); hoof.position.y = -0.66;
+            lg.add(seg, hoof); g.add(lg); legs.push(lg);
           });
-          g.add(body, head, hL, hR);
+          g.add(chest, hip, head, hL, hR);
         } else if (kind === 'horse') {
-          const fur = new THREE.MeshStandardMaterial({ color: 0x7c3f1c, roughness: 0.78 });
           const mane = new THREE.MeshStandardMaterial({ color: 0x1c1917, roughness: 0.9 });
-          const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.27, 0.92, 8, 12), fur);
-          body.rotation.x = Math.PI / 2; body.position.y = 1.05; body.castShadow = true;
-          const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.16, 0.56, 8), fur);
-          neck.position.set(0, 1.32, 0.50); neck.rotation.x = 0.45;
-          const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), fur);
-          head.position.set(0, 1.56, 0.68); head.scale.set(0.8, 0.85, 1.5);
-          const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.55, 6, 8), mane);
-          tail.position.set(0, 0.88, -0.70); tail.rotation.x = -0.3;
+          const chest = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 12), horseFurMat);
+          chest.scale.set(0.88, 0.95, 1.35); chest.position.set(0, 1.06, 0.24); chest.castShadow = true;
+          const hip = new THREE.Mesh(new THREE.SphereGeometry(0.27, 14, 12), horseFurMat);
+          hip.scale.set(0.88, 0.95, 1.35); hip.position.set(0, 1.06, -0.24); hip.castShadow = true;
+          const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.17, 0.60, 10), horseFurMat);
+          neck.position.set(0, 1.34, 0.50); neck.rotation.x = 0.48;
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), horseFurMat);
+          head.position.set(0, 1.58, 0.70); head.scale.set(0.78, 0.85, 1.65);
+          const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.016, 6, 6), animalEyeMat); eyeL.position.set(-0.08, 1.61, 0.74);
+          const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.016, 6, 6), animalEyeMat); eyeR.position.set(0.08, 1.61, 0.74);
+          const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.042, 0.60, 6, 8), mane);
+          tail.position.set(0, 0.88, -0.68); tail.rotation.x = -0.3;
           [[-0.16, 0.40], [0.16, 0.40], [-0.16, -0.40], [0.16, -0.40]].forEach(([lx, lz]) => {
-            const lg = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.72, 6, 8), fur);
-            lg.position.set(lx, 0.44, lz); lg.castShadow = true;
-            g.add(lg); legs.push(lg);
+            const lg = new THREE.Group(); lg.position.set(lx, 0.86, lz);
+            const seg = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.72, 6, 8), horseFurMat); seg.position.y = -0.42; seg.castShadow = true;
+            const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.07, 8), hoofMat); hoof.position.y = -0.82;
+            lg.add(seg, hoof); g.add(lg); legs.push(lg);
           });
-          g.add(body, neck, head, tail);
+          g.add(chest, hip, neck, head, eyeL, eyeR, tail);
         } else if (kind === 'sheep') {
-          const wool = new THREE.MeshStandardMaterial({ color: 0xf5f5f4, roughness: 0.95 });
-          const face = new THREE.MeshStandardMaterial({ color: 0x44403c, roughness: 0.85 });
-          const body = new THREE.Mesh(new THREE.SphereGeometry(0.30, 12, 12), wool);
-          body.position.y = 0.56; body.scale.set(0.95, 0.88, 1.35); body.castShadow = true;
-          const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 10), face);
-          head.position.set(0, 0.68, 0.42); head.scale.set(0.85, 0.9, 1.2);
-          [[-0.12, 0.22], [0.12, 0.22], [-0.12, -0.22], [0.12, -0.22]].forEach(([lx, lz]) => {
-            const lg = new THREE.Mesh(new THREE.CapsuleGeometry(0.038, 0.34, 6, 8), face);
-            lg.position.set(lx, 0.24, lz); lg.castShadow = true;
-            g.add(lg); legs.push(lg);
+          const face = new THREE.MeshStandardMaterial({ color: 0x3f3a36, roughness: 0.85 });
+          const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.45, 10, 14), woolMat);
+          body.rotation.x = Math.PI / 2; body.position.y = 0.56; body.scale.set(1.05, 1.0, 0.95); body.castShadow = true;
+          const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 0.22, 10), woolMat);
+          neck.position.set(0, 0.66, 0.30); neck.rotation.x = 0.55;
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 12), face);
+          head.position.set(0, 0.72, 0.44); head.scale.set(0.80, 0.85, 1.32);
+          const earL = new THREE.Mesh(new THREE.CapsuleGeometry(0.025, 0.08, 4, 6), face); earL.position.set(-0.11, 0.74, 0.40); earL.rotation.z = 1.1;
+          const earR = new THREE.Mesh(new THREE.CapsuleGeometry(0.025, 0.08, 4, 6), face); earR.position.set(0.11, 0.74, 0.40); earR.rotation.z = -1.1;
+          const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 6), animalEyeMat); eyeL.position.set(-0.06, 0.75, 0.52);
+          const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 6), animalEyeMat); eyeR.position.set(0.06, 0.75, 0.52);
+          [[-0.12, 0.20], [0.12, 0.20], [-0.12, -0.20], [0.12, -0.20]].forEach(([lx, lz]) => {
+            const lg = new THREE.Group(); lg.position.set(lx, 0.42, lz);
+            const seg = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, 0.32, 6, 8), face); seg.position.y = -0.20; seg.castShadow = true;
+            const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.038, 0.05, 8), hoofMat); hoof.position.y = -0.39;
+            lg.add(seg, hoof); g.add(lg); legs.push(lg);
           });
-          g.add(body, head);
+          g.add(body, neck, head, earL, earR, eyeL, eyeR);
         } else if (kind === 'rabbit') {
-          const fur = new THREE.MeshStandardMaterial({ color: 0xd6cfc7, roughness: 0.9 });
-          const body = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 10), fur);
-          body.position.y = 0.14; body.scale.set(0.85, 0.9, 1.3); body.castShadow = true;
-          const head = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 10), fur);
-          head.position.set(0, 0.22, 0.14);
-          const eL = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.12, 4, 6), fur); eL.position.set(-0.035, 0.34, 0.12);
-          const eR = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.12, 4, 6), fur); eR.position.set(0.035, 0.34, 0.12);
-          g.add(body, head, eL, eR);
+          const body = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 12), rabbitFurMat);
+          body.position.y = 0.14; body.scale.set(0.82, 0.88, 1.38); body.castShadow = true;
+          const haunchL = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), rabbitFurMat); haunchL.position.set(-0.06, 0.10, -0.07);
+          const haunchR = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), rabbitFurMat); haunchR.position.set(0.06, 0.10, -0.07);
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), rabbitFurMat);
+          head.position.set(0, 0.23, 0.15); head.scale.set(0.88, 0.9, 1.15);
+          const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.011, 6, 6), animalEyeMat); eyeL.position.set(-0.045, 0.25, 0.21);
+          const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.011, 6, 6), animalEyeMat); eyeR.position.set(0.045, 0.25, 0.21);
+          const eL = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.13, 4, 6), rabbitFurMat); eL.position.set(-0.035, 0.35, 0.12); eL.rotation.x = -0.25;
+          const eR = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.13, 4, 6), rabbitFurMat); eR.position.set(0.035, 0.35, 0.12); eR.rotation.x = -0.25;
+          const tail = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), woolMat); tail.position.set(0, 0.12, -0.17);
+          g.add(body, haunchL, haunchR, head, eyeL, eyeR, eL, eR, tail);
         } else if (kind === 'rat') {
-          const fur = new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.9 });
-          const body = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), fur);
-          body.position.y = 0.06; body.scale.set(0.8, 0.75, 1.5);
-          const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.014, 0.16, 6), fur);
-          tail.rotation.x = Math.PI / 2; tail.position.set(0, 0.04, -0.14);
+          const fur = new THREE.MeshStandardMaterial({ color: 0x6b635b, roughness: 0.9 });
+          const body = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), fur);
+          body.position.y = 0.06; body.scale.set(0.8, 0.75, 1.55);
+          const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.014, 0.18, 6), fur);
+          tail.rotation.x = Math.PI / 2; tail.position.set(0, 0.04, -0.15);
           g.add(body, tail);
         } else if (kind === 'snake') {
           const scaleM = new THREE.MeshStandardMaterial({ color: 0x3f6212, roughness: 0.55 });
-          for (let s = 0; s < 6; s++) {
-            const seg = new THREE.Mesh(new THREE.SphereGeometry(0.045 - s * 0.005, 8, 8), scaleM);
+          for (let s = 0; s < 7; s++) {
+            const seg = new THREE.Mesh(new THREE.SphereGeometry(0.048 - s * 0.005, 8, 8), scaleM);
             seg.position.set(Math.sin(s * 0.9) * 0.08, 0.04, -s * 0.14);
             g.add(seg); legs.push(seg);
           }
         } else if (kind === 'dragon') {
-          // 자연 파충류/큰 도마뱀(용 형상)
           const scaleM = new THREE.MeshStandardMaterial({ color: 0x365314, roughness: 0.65 });
           const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.65, 8, 10), scaleM);
           body.rotation.x = Math.PI / 2; body.position.y = 0.24; body.castShadow = true;
@@ -1022,22 +1104,30 @@
           });
           g.add(body, head, tail);
         } else {
-          const fur = new THREE.MeshStandardMaterial({ color: 0x8b5a2b, roughness: 0.86 });
-          const horn = new THREE.MeshStandardMaterial({ color: 0x452c16, roughness: 0.9 });
-          const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.20, 0.65, 8, 12), fur);
-          body.rotation.x = Math.PI / 2; body.position.y = 0.75; body.castShadow = true;
-          const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.11, 0.42, 8), fur);
-          neck.position.set(0, 0.98, 0.36); neck.rotation.x = 0.35;
-          const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 10), fur);
-          head.position.set(0, 1.18, 0.48); head.scale.set(0.85, 0.9, 1.35);
-          const antL = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.28, 5), horn); antL.position.set(-0.07, 1.34, 0.44); antL.rotation.z = 0.25;
-          const antR = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.28, 5), horn); antR.position.set(0.07, 1.34, 0.44); antR.rotation.z = -0.25;
-          [[-0.12, 0.28], [0.12, 0.28], [-0.12, -0.28], [0.12, -0.28]].forEach(([lx, lz]) => {
-            const lg = new THREE.Mesh(new THREE.CapsuleGeometry(0.042, 0.56, 6, 8), fur);
-            lg.position.set(lx, 0.36, lz); lg.castShadow = true;
-            g.add(lg); legs.push(lg);
+          // 야생 꽃사슴 (가느다란 목·주둥이·갈래 뿔·점박이 털·굽 다리)
+          const horn = new THREE.MeshStandardMaterial({ color: 0xd6cfc2, roughness: 0.7 });
+          const belly = new THREE.MeshStandardMaterial({ color: 0xf5eedc, roughness: 0.88 });
+          const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.21, 0.62, 10, 14), deerFurMat);
+          body.rotation.x = Math.PI / 2; body.position.y = 0.78; body.scale.set(0.9, 1.0, 1.0); body.castShadow = true;
+          const chest = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), belly);
+          chest.position.set(0, 0.74, 0.28);
+          const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.12, 0.44, 10), deerFurMat);
+          neck.position.set(0, 1.04, 0.36); neck.rotation.x = 0.38; neck.castShadow = true;
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), deerFurMat);
+          head.position.set(0, 1.24, 0.48); head.scale.set(0.78, 0.85, 1.48);
+          const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.015, 6, 6), animalEyeMat); eyeL.position.set(-0.06, 1.27, 0.54);
+          const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.015, 6, 6), animalEyeMat); eyeR.position.set(0.06, 1.27, 0.54);
+          const earL = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.12, 6), deerFurMat); earL.position.set(-0.09, 1.32, 0.40); earL.rotation.z = 0.65;
+          const earR = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.12, 6), deerFurMat); earR.position.set(0.09, 1.32, 0.40); earR.rotation.z = -0.65;
+          const antL = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.30, 5), horn); antL.position.set(-0.06, 1.40, 0.45); antL.rotation.z = 0.25;
+          const antR = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.30, 5), horn); antR.position.set(0.06, 1.40, 0.45); antR.rotation.z = -0.25;
+          [[-0.11, 0.26], [0.11, 0.26], [-0.11, -0.26], [0.11, -0.26]].forEach(([lx, lz]) => {
+            const lg = new THREE.Group(); lg.position.set(lx, 0.62, lz);
+            const seg = new THREE.Mesh(new THREE.CapsuleGeometry(0.038, 0.56, 6, 8), deerFurMat); seg.position.y = -0.30; seg.castShadow = true;
+            const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.034, 0.05, 8), hoofMat); hoof.position.y = -0.60;
+            lg.add(seg, hoof); g.add(lg); legs.push(lg);
           });
-          g.add(body, neck, head, antL, antR);
+          g.add(body, chest, neck, head, eyeL, eyeR, earL, earR, antL, antR);
         }
         return { root: g, legs };
       }
@@ -1536,10 +1626,13 @@
       } else if (camMode === 'follow') {
         const yaw = selectedAgent.angle + lookYawOffset;
         const dist = 12;
+        const fCamX = selectedAgent.x - Math.sin(yaw) * dist;
+        const fCamZ = selectedAgent.z - Math.cos(yaw) * dist;
+        const fGround = getHeightAtWorld(fCamX, fCamZ);
         camera.position.set(
-          selectedAgent.x - Math.sin(yaw) * dist,
-          ay + 7.5 + lookPitch * 6,
-          selectedAgent.z - Math.cos(yaw) * dist
+          fCamX,
+          Math.max(fGround + 1.2, ay + 7.5 + lookPitch * 6),
+          fCamZ
         );
         camera.lookAt(selectedAgent.x, ay + 1.4, selectedAgent.z);
       } else if (camMode === 'free') {
@@ -1754,10 +1847,39 @@
           }
         }
 
-        // 비 파티클 등 개입 이펙트
+        // 자연 기상 순환: 구름 이동 + 스스로 비가 내리고 그치는 자연 날씨
+        if (!window.weatherCycle) window.weatherCycle = { timer: 420, raining: false };
+        window.weatherCycle.timer--;
+        if (window.weatherCycle.timer <= 0) {
+          window.weatherCycle.raining = !window.weatherCycle.raining;
+          window.weatherCycle.timer = window.weatherCycle.raining ? 360 : 720;
+          if (window.weatherCycle.raining && agents.length > 0 && agents[0].shoutTimer <= 0) {
+            agents[0].mood = '🌧️ 비 피함';
+            agents[0].thought = '비 온다... 차갑다. 나무·바위 아래로.';
+            agents[0].shout = '우-아... (비 온다! 피하자!)';
+            agents[0].shoutTimer = 150;
+          }
+        }
+        if (window.weatherCycle.raining && tick % 2 === 0 && weatherParticles.length < 90 && selectedAgent) {
+          const dropGeo = new THREE.CylinderGeometry(0.015, 0.015, 0.85, 4);
+          const dropMat = new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.55 });
+          const dm = new THREE.Mesh(dropGeo, dropMat);
+          const refPos = camMode === 'free' ? camera.position : selectedAgent;
+          dm.position.set(refPos.x + (Math.random() - 0.5) * 26, Math.max(4, getHeightAtWorld(refPos.x, refPos.z) + 14), refPos.z + (Math.random() - 0.5) * 26);
+          dm.rotation.z = 0.08;
+          scene.add(dm);
+          weatherParticles.push({ mesh: dm, ttl: 55 });
+        }
+        if (sunLight) {
+          const baseInt = isNight ? 0.45 : (window.weatherCycle.raining ? 0.95 : 1.55);
+          sunLight.intensity += (baseInt - sunLight.intensity) * 0.02;
+        }
+
+        // 비 파티클 등 기상 이펙트
         weatherParticles = weatherParticles.filter(wp => {
           wp.ttl--;
           wp.mesh.position.y -= 0.45;
+          wp.mesh.position.x += 0.04;
           if (wp.mesh.position.y < -1) wp.mesh.position.y += 18;
           if (wp.ttl <= 0) { scene.remove(wp.mesh); return false; }
           return true;
