@@ -255,6 +255,27 @@
         a.hunger = Math.min(100, a.hunger + 0.025);
         if (a.shoutTimer > 0) a.shoutTimer--;
 
+        // 1-1) 유한한 수명 규칙: 시간 경과로 나이 증가 + 자연사·병사·사고사 자동 발생
+        if (tick % 180 === 0) {
+          a.age = (a.age || 20) + 1;
+          simYear += 1;
+          const maxLife = simYear >= 12000 ? 84 : simYear >= 500 ? 68 : 54;
+          const ageRatio = a.age / maxLife;
+          let deathReason = null;
+          if (a.age >= maxLife + Math.floor(Math.random() * 8)) deathReason = '노환(자연사)';
+          else if (ageRatio > 0.7 && Math.random() < 0.03) deathReason = '질병(병사)';
+          else if (Math.random() < 0.008) deathReason = '야생 사고(사고사)';
+          if (deathReason) {
+            a.energy = 0;
+            a.mood = `💀 ${deathReason}`;
+            a.intent = `${a.age}세에 ${deathReason}로 숨을 거둠`;
+            a.thought = '내 몫의 시간은 여기까지구나...';
+            document.getElementById('eventsList').insertAdjacentHTML('afterbegin',
+              `<div class="log-item"><span class="tag">[${simYear}년차 · 사망]</span><strong>${a.name}</strong> (${a.age}세) ${deathReason}로 사망</div>`);
+            continue;
+          }
+        }
+
         const threat = animals.find(w => !w.dead && w.pred && Math.hypot(w.x - a.x, w.y - a.y) < 95);
         if (threat) {
           const dist = Math.hypot(threat.x - a.x, threat.y - a.y);
@@ -636,7 +657,18 @@
 
     window.jumpTime = function(years) {
       simYear += years;
-      const alive = agents.filter(a => a.energy > 0);
+      // 기존 세대 나이 경과 및 수명 다한 인류 자동 자연사/병사 처리
+      agents.forEach(a => {
+        if (a.energy > 0) {
+          a.age = (a.age || 20) + years;
+          const maxLife = simYear >= 12000 ? 85 : simYear >= 500 ? 68 : 54;
+          if (a.age >= maxLife) {
+            a.energy = 0;
+            a.mood = '💀 자연사';
+            a.intent = `${maxLife}세 전후로 수명을 다해 사망`;
+          }
+        }
+      });
       // 시간 경과에 따른 세대 번식·정착지 진화 (자연스러운 자유의지 결과)
       const addPeople = Math.min(18, Math.max(2, Math.floor(years / 120) + 2));
       for (let i = 0; i < addPeople && agents.length < 36; i++) {
