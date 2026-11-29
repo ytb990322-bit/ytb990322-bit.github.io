@@ -457,17 +457,29 @@
               const ang = Math.random() * Math.PI * 2;
               a.vx = Math.cos(ang) * 0.85; a.vy = Math.sin(ang) * 0.85;
               a.mood = '🧭 자유 탐색'; a.intent = '자유의지로 미지의 땅을 살피는 중';
+              // 호기심·이주 본능: 가끔 먼 대륙 방향(유럽·중동·동남아·아메리카)으로 항해 결심
+              if (Math.random() < 0.22 && a.energy > 65) {
+                const targetC = CONTINENTS[Math.floor(Math.random() * CONTINENTS.length)];
+                const cAng = Math.atan2(targetC.y - a.y, targetC.x - a.x);
+                a.vx = Math.cos(cAng) * 1.15; a.vy = Math.sin(cAng) * 1.15;
+                a.mood = '⛵ 대륙 이주'; a.intent = `${targetC.name} 쪽으로 새로운 땅을 찾아 떠나는 중`;
+                a.thought = '바다 너머 저편에는 어떤 땅이 있을까? 가보자!';
+              }
             }
           }
           a.timer--;
         }
 
         const speedMult = a.pregnant ? (a.pregDays > 190 ? 0.58 : 0.78) : (a.sex === 'F' && a.cycleDay >= 1 && a.cycleDay <= 5 && a.age >= 14 && a.age <= 48 ? 0.85 : 1.0);
-        const nx = a.x + a.vx * speedMult, ny = a.y + a.vy * speedMult;
-        if (terrainHeight(nx, ny) > 0.14) {
-          a.x = nx; a.y = ny;
-        } else {
-          a.vx *= -0.8; a.vy *= -0.8; a.timer = 0;
+        let nx = a.x + a.vx * speedMult, ny = a.y + a.vy * speedMult;
+        // 지도 밖 경계만 막고, 바다는 자유롭게 뗏목(🛶)으로 횡단 가능!
+        if (nx < 30 || nx > MAP_W - 30) { a.vx *= -1; nx = Math.max(30, Math.min(MAP_W - 30, nx)); }
+        if (ny < 30 || ny > MAP_H - 30) { a.vy *= -1; ny = Math.max(30, Math.min(MAP_H - 30, ny)); }
+        a.x = nx; a.y = ny;
+        a.onWater = terrainHeight(a.x, a.y) <= 0.12;
+        if (a.onWater) {
+          a.mood = '🛶 바다 횡단';
+          if (tick % 30 === 0) a.energy = Math.max(25, a.energy - 0.35);
         }
         // 바위/나무 충돌 밀어내기
         for (const rk of rocks) {
@@ -767,7 +779,11 @@
           ctx.beginPath(); ctx.arc(a.x - 2, a.y - 3, 2.5, 0, Math.PI * 2); ctx.fill();
         }
 
-        // 이름 & 상태 (생리/가임/임신/대머리/생식불능 배지 포함)
+        // 이름 & 상태 (생리/가임/임신/대머리/생식불능/뗏목 배지 포함)
+        if (a.onWater && a.energy > 0) {
+          ctx.font = '13px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('🛶', a.x, a.y + 13);
+        }
         const bioBadge = a.energy <= 0 ? '' : (
           a.sex === 'F'
             ? (a.pregnant ? ' 🤰' : (a.infertile ? ' 🚫' : (a.cycleDay <= 5 && a.age >= 14 && a.age <= 48 ? ' 🩸' : (a.cycleDay >= 11 && a.cycleDay <= 16 && a.age >= 14 && a.age <= 48 ? ' 🌸' : ''))))
