@@ -1683,17 +1683,24 @@
           }
         }
 
+        const curH = getHeightAtWorld(a.x, a.z);
         const nh = getHeightAtWorld(nx, nz);
-        if (nh > 0.35) {
+        if (nh > 0.45 && Math.abs(nh - curH) <= 0.35) {
           a.x = nx; a.z = nz;
         } else {
-          // 바다를 만나면 스스로 다른 방향 선택
+          // 바다나 가파른 절벽·경사를 만나면 스스로 다른 방향 선택
           const turnAng = a.angle + Math.PI * (0.6 + Math.random() * 0.8);
           a.vx = Math.sin(turnAng) * 0.04;
           a.vz = Math.cos(turnAng) * 0.04;
         }
 
-        const wy = getHeightAtWorld(a.x, a.z);
+        const wy = Math.max(
+          getHeightAtWorld(a.x, a.z),
+          getHeightAtWorld(a.x + 0.42, a.z),
+          getHeightAtWorld(a.x - 0.42, a.z),
+          getHeightAtWorld(a.x, a.z + 0.42),
+          getHeightAtWorld(a.x, a.z - 0.42)
+        );
         a.mesh.root.position.set(a.x, wy, a.z);
 
         if (spd > 0.005) {
@@ -1949,7 +1956,14 @@
           }
           if (!blocked) { w.x = nx; w.z = nz; }
           else { w.vx *= -1; w.vz *= -1; w.angle += 1.6; }
-          w.mesh.root.position.set(w.x, getHeightAtWorld(w.x, w.z), w.z);
+          const wFootY = Math.max(
+            getHeightAtWorld(w.x, w.z),
+            getHeightAtWorld(w.x + 0.45, w.z),
+            getHeightAtWorld(w.x - 0.45, w.z),
+            getHeightAtWorld(w.x, w.z + 0.45),
+            getHeightAtWorld(w.x, w.z - 0.45)
+          );
+          w.mesh.root.position.set(w.x, wFootY, w.z);
           const wspd = Math.hypot(w.vx, w.vz);
           if (wspd > 0.005) {
             w.angle = Math.atan2(w.vx, w.vz);
