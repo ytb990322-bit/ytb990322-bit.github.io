@@ -3,469 +3,452 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>🌍 가상 지구 인류 문명 관찰소 | Virtual Earth Observatory</title>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <title>🌍 살아있는 가상 지구 | Virtual Earth Live</title>
   <style>
-    :root {
-      --bg: #070b12;
-      --panel: #0f1724;
-      --border: #1e293b;
-      --text: #e2e8f0;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --gold: #fbbf24;
-      --green: #34d399;
-      --orange: #f97316;
-    }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background: var(--bg);
-      color: var(--text);
+      background: #040810;
+      color: #f1f5f9;
       font-family: -apple-system, BlinkMacSystemFont, "Noto Sans KR", "Segoe UI", sans-serif;
-      line-height: 1.5;
-      padding: 16px;
+      overflow-x: hidden;
     }
-    .container { max-width: 1180px; margin: 0 auto; }
-    header {
+    .topbar {
       display: flex;
-      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
-      padding: 18px 20px;
-      background: linear-gradient(135deg, #0f172a, #091322);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      margin-bottom: 16px;
+      padding: 12px 18px;
+      background: rgba(7, 12, 22, 0.92);
+      border-bottom: 1px solid #1e293b;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      flex-wrap: wrap;
+      gap: 10px;
     }
-    .title-wrap h1 { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; }
-    .title-wrap p { color: var(--muted); font-size: 0.88rem; margin-top: 2px; }
-    .badge {
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { font-size: 1.08rem; font-weight: 800; letter-spacing: -0.02em; }
+    .live-pill {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      color: var(--accent);
-      padding: 6px 14px;
+      gap: 6px;
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.4);
+      color: #4ade80;
+      padding: 4px 10px;
       border-radius: 999px;
+      font-size: 0.78rem;
       font-weight: 700;
-      font-size: 0.9rem;
     }
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-      gap: 12px;
-      margin-bottom: 16px;
+    .live-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: #4ade80;
+      animation: pulse 1.5s infinite;
     }
-    .stat-card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px 16px;
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+    .hud-right { display: flex; gap: 12px; align-items: center; font-size: 0.85rem; color: #cbd5e1; flex-wrap: wrap; }
+    .hud-chip {
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      padding: 5px 11px;
+      border-radius: 8px;
     }
-    .stat-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
-    .stat-value { font-size: 1.45rem; font-weight: 800; margin-top: 4px; }
-    .stat-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
-    .main-grid {
-      display: grid;
-      grid-template-columns: 1.45fr 1fr;
-      gap: 16px;
-      margin-bottom: 16px;
+    .world-stage {
+      position: relative;
+      width: 100%;
+      max-width: 1280px;
+      margin: 14px auto;
+      padding: 0 12px;
     }
-    @media (max-width: 900px) {
-      .main-grid { grid-template-columns: 1fr; }
-    }
-    .panel {
-      background: var(--panel);
-      border: 1px solid var(--border);
+    .canvas-frame {
+      position: relative;
       border-radius: 16px;
-      padding: 16px;
+      overflow: hidden;
+      border: 1px solid #1e293b;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.65);
+      background: #061828;
     }
-    .panel-header {
+    canvas#worldCanvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      cursor: grab;
+    }
+    .overlay-hud {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: rgba(6, 12, 22, 0.78);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.8rem;
+      pointer-events: none;
+    }
+    .person-card {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(8px);
+      border: 1px solid #38bdf8;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.84rem;
+      max-width: 310px;
+      display: none;
+      z-index: 15;
+    }
+    .person-card strong { color: #38bdf8; }
+    .controls-bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 12px;
-      gap: 8px;
       flex-wrap: wrap;
-    }
-    .panel-title { font-size: 1rem; font-weight: 700; }
-    .map-wrap { position: relative; width: 100%; border-radius: 12px; overflow: hidden; border: 1px solid #1e293b; }
-    canvas#earthCanvas { width: 100%; height: auto; display: block; cursor: crosshair; }
-    .tooltip {
-      position: absolute;
-      pointer-events: none;
-      background: rgba(15, 23, 42, 0.94);
-      border: 1px solid #334155;
-      color: #f8fafc;
-      padding: 8px 10px;
-      border-radius: 8px;
-      font-size: 0.78rem;
-      display: none;
-      z-index: 10;
-      white-space: nowrap;
-    }
-    .controls {
-      display: flex;
-      align-items: center;
       gap: 10px;
       margin-top: 12px;
-      flex-wrap: wrap;
+      background: #0b1220;
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      padding: 10px 14px;
     }
-    button.btn {
+    .btn {
       background: #1e293b;
       color: #f8fafc;
       border: 1px solid #334155;
-      padding: 7px 14px;
+      padding: 6px 12px;
       border-radius: 8px;
+      font-size: 0.82rem;
       font-weight: 600;
-      font-size: 0.85rem;
       cursor: pointer;
     }
-    button.btn.primary {
-      background: #0284c7;
-      border-color: #38bdf8;
-    }
-    input[type="range"] { flex: 1; min-width: 140px; accent-color: #38bdf8; }
-    .legend {
-      display: flex;
-      gap: 14px;
-      flex-wrap: wrap;
-      font-size: 0.78rem;
-      color: var(--muted);
-      margin-top: 10px;
-    }
-    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 4px; }
-    .events-list {
-      max-height: 410px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      padding-right: 4px;
-    }
-    .event-item {
-      background: #0b1220;
-      border-left: 3px solid var(--accent);
-      padding: 9px 12px;
-      border-radius: 8px;
-      font-size: 0.85rem;
-    }
-    .event-item.climate { border-left-color: #60a5fa; }
-    .event-item.plague { border-left-color: #f43f5e; }
-    .event-item.war { border-left-color: #fb923c; }
-    .event-item.milestone { border-left-color: var(--green); }
-    .event-year { font-weight: 700; color: var(--gold); margin-right: 6px; font-size: 0.8rem; }
-    .charts-grid {
+    .btn.active { background: #0284c7; border-color: #38bdf8; }
+    .log-strip {
+      max-width: 1280px;
+      margin: 0 auto 24px;
+      padding: 0 12px;
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 16px;
-      margin-bottom: 16px;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
     }
-    .chart-box { height: 240px; position: relative; }
-    footer {
-      text-align: center;
-      color: var(--muted);
-      font-size: 0.8rem;
-      padding: 16px 0 8px;
+    @media (max-width: 800px) { .log-strip { grid-template-columns: 1fr; } }
+    .card {
+      background: #0b1220;
+      border: 1px solid #1e293b;
+      border-radius: 14px;
+      padding: 14px 16px;
     }
+    .card h2 { font-size: 0.95rem; margin-bottom: 10px; color: #f8fafc; }
+    .log-item {
+      font-size: 0.84rem;
+      color: #cbd5e1;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(30,41,59,0.6);
+    }
+    .log-item:last-child { border-bottom: none; }
+    .tag { color: #fbbf24; font-weight: 700; margin-right: 6px; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <div class="title-wrap">
-        <h1>🌍 가상 지구 인류 문명 관찰소</h1>
-        <p>자연·기후·텔로미어 규칙만 주어졌을 때, 인류의 역사가 스스로 어떻게 굴러가는지 매일 기록합니다.</p>
-      </div>
-      <div class="badge" id="dayBadge">DAY - · 로딩 중...</div>
-    </header>
+  <div class="topbar">
+    <div class="brand">
+      <span class="live-pill"><span class="live-dot"></span>LIVE EARTH</span>
+      <h1>🌍 가상 지구 1:1 관찰소</h1>
+    </div>
+    <div class="hud-right">
+      <div class="hud-chip" id="clockChip">⏰ 로딩 중...</div>
+      <div class="hud-chip" id="popChip">👥 인류 -명</div>
+      <div class="hud-chip" id="teloChip">🧬 평균 텔로미어 -</div>
+    </div>
+  </div>
 
-    <section class="stats-grid">
-      <div class="stat-card">
-        <div class="stat-label">관찰 시점 연도</div>
-        <div class="stat-value" id="statYear" style="color:var(--gold)">-</div>
-        <div class="stat-sub" id="statEra">-</div>
+  <div class="world-stage">
+    <div class="canvas-frame">
+      <canvas id="worldCanvas" width="1080" height="540"></canvas>
+      <div class="overlay-hud" id="hudOverlay">
+        ☀️ 낮 · 원시 인류가 대륙을 돌아다니며 채집 중 (사람을 클릭해 보세요!)
       </div>
-      <div class="stat-card">
-        <div class="stat-label">시뮬레이션 인구</div>
-        <div class="stat-value" id="statPop" style="color:var(--accent)">-</div>
-        <div class="stat-sub" id="statOcc">거주지 -곳</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">평균 수명 (사망 연령)</div>
-        <div class="stat-value" id="statLife" style="color:var(--green)">-</div>
-        <div class="stat-sub">텔로미어·위생·기근 반영</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">평균 환경 적응지수</div>
-        <div class="stat-value" id="statTech" style="color:#c084fc">-</div>
-        <div class="stat-sub">수렵·채집·이동 적응도</div>
-      </div>
-    </section>
+      <div class="person-card" id="personCard"></div>
+    </div>
 
-    <section class="main-grid">
-      <div class="panel">
-        <div class="panel-header">
-          <div class="panel-title">🗺️ 실시간 지구 분포 지도 (타임라인 재생 가능)</div>
-          <span style="font-size:0.8rem;color:var(--muted)" id="snapInfo">-</span>
-        </div>
-        <div class="map-wrap">
-          <canvas id="earthCanvas" width="720" height="360"></canvas>
-          <div class="tooltip" id="mapTooltip"></div>
-        </div>
-        <div class="controls">
-          <button class="btn primary" id="playBtn">▶ 재생</button>
-          <input type="range" id="timeSlider" min="0" max="0" value="0" />
-          <button class="btn" id="latestBtn">최신 시점</button>
-        </div>
-        <div class="legend">
-          <span><span class="dot" style="background:#082032;border:1px solid #334155"></span>바다</span>
-          <span><span class="dot" style="background:#26734d"></span>비옥한 강·해안</span>
-          <span><span class="dot" style="background:#3b7a4a"></span>평야</span>
-          <span><span class="dot" style="background:#6b705c"></span>황무지·설산</span>
-          <span><span class="dot" style="background:#f97316"></span>인류 정착지</span>
-          <span><span class="dot" style="background:#facc15"></span>최초 발원지</span>
-        </div>
+    <div class="controls-bar">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <button class="btn active" id="toggleAnim">⏸ 세상 일시정지</button>
+        <button class="btn" id="zoomOrigin">📍 발원지 중심으로 보기</button>
+        <button class="btn" id="zoomWorld">🌐 지구 전체 보기</button>
       </div>
+      <div style="font-size:0.8rem;color:#94a3b8;">
+        현실 시간과 동일한 <b>1일 24시간 · 1년 365일</b> 속도로 기록됩니다
+      </div>
+    </div>
+  </div>
 
-      <div class="panel">
-        <div class="panel-header">
-          <div class="panel-title">📜 주요 역사 사건 연대기</div>
-          <span style="font-size:0.8rem;color:var(--muted)" id="eventCount">0건</span>
-        </div>
-        <div class="events-list" id="eventsList"></div>
-      </div>
-    </section>
-
-    <section class="charts-grid">
-      <div class="panel">
-        <div class="panel-header"><div class="panel-title">📈 인구 변화 추이</div></div>
-        <div class="chart-box"><canvas id="popChart"></canvas></div>
-      </div>
-      <div class="panel">
-        <div class="panel-header"><div class="panel-title">⏳ 평균 수명 & 문명 기술 변화</div></div>
-        <div class="chart-box"><canvas id="lifeChart"></canvas></div>
-      </div>
-    </section>
-
-    <footer>
-      가상 지구 인류 문명 관찰소 · 매일 새로운 1일차 관찰 결과가 자동으로 누적됩니다.
-    </footer>
+  <div class="log-strip">
+    <div class="card">
+      <h2>📓 오늘의 개인 일상 (누군가의 하루)</h2>
+      <div id="peopleFeed" style="max-height:260px;overflow-y:auto;"></div>
+    </div>
+    <div class="card">
+      <h2>📜 지구 관찰 일지 & 사건</h2>
+      <div id="dailyLogs"></div>
+      <div id="eventsList" style="margin-top:8px;"></div>
+    </div>
   </div>
 
   <script>
     let world = null;
-    let currentSnapIdx = 0;
-    let playTimer = null;
-    const CELL_PX = 10;
+    let agents = [];
+    let animRunning = true;
+    let zoomMode = 'origin'; // 'origin' or 'world'
+    let selectedAgent = null;
+    let tick = 0;
 
-    const TERRAIN_COLORS = {
-      0: '#071e30',
-      1: '#656b59',
-      2: '#357444',
-      3: '#209252'
+    const canvas = document.getElementById('worldCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const TERRAIN_PALETTE = {
+      0: ['#061d30', '#072238'], // 바다
+      1: ['#5c6152', '#686d5c'], // 산악/황무지
+      2: ['#2d6a3e', '#337546'], // 초원
+      3: ['#1c8248', '#229152'], // 비옥한 강가
     };
 
-    async function loadWorld() {
+    const ACTIONS_DAY = [
+      '열매와 뿌리 채집 중',
+      '강가에서 물 마시는 중',
+      '주변 지형 탐색 중',
+      '동료와 무리 지어 이동 중',
+      '돌과 나뭇가지 줍는 중'
+    ];
+    const ACTIONS_NIGHT = [
+      '모닥불 곁에서 휴식 중',
+      '수풀 아래에서 수면 중',
+      '밤 추위를 피해 모여 있는 중'
+    ];
+
+    async function init() {
       const res = await fetch('data/world.json?t=' + Date.now());
       world = await res.json();
 
-      document.getElementById('dayBadge').textContent = `DAY ${world.meta.day} · ${world.meta.current_year.toLocaleString()}년차`;
-      const slider = document.getElementById('timeSlider');
-      slider.max = Math.max(0, world.snapshots.length - 1);
-      currentSnapIdx = world.snapshots.length - 1;
-      slider.value = currentSnapIdx;
+      document.getElementById('clockChip').textContent = `📅 DAY ${world.meta.day} · ${world.meta.current_year}`;
+      document.getElementById('popChip').textContent = `👥 원시 인류 ${world.meta.pop}명`;
+      const lastHist = world.history[world.history.length - 1];
+      document.getElementById('teloChip').textContent = `🧬 평균 텔로미어 ${lastHist ? lastHist.avg_telo : '-'}`;
 
-      renderSnapshot(currentSnapIdx);
-      renderEvents();
-      renderCharts();
+      // 실제 개개인(world.people) 데이터를 살아 움직이는 아바타로 펼치기
+      const people = world.people || [];
+      for (const p of people) {
+        agents.push({
+          id: p.id,
+          name: p.name,
+          baseR: p.r,
+          baseC: p.c,
+          r: p.r + (Math.random() - 0.5) * 0.8,
+          c: p.c + (Math.random() - 0.5) * 0.8,
+          vr: (Math.random() - 0.5) * 0.015,
+          vc: (Math.random() - 0.5) * 0.015,
+          age: p.age,
+          telo: p.telo,
+          energy: p.energy,
+          coop: p.coop,
+          diary: p.diary || []
+        });
+      }
+
+      renderLogs();
+      renderPeopleFeed();
+      requestAnimationFrame(loop);
     }
 
-    function renderSnapshot(idx) {
-      if (!world || !world.snapshots.length) return;
-      currentSnapIdx = idx;
-      const snap = world.snapshots[idx];
-      const canvas = document.getElementById('earthCanvas');
-      const ctx = canvas.getContext('2d');
+    function renderPeopleFeed() {
+      const feed = document.getElementById('peopleFeed');
+      const sample = agents.slice(0, 20);
+      feed.innerHTML = sample.map(p => `
+        <div class="log-item" style="cursor:pointer;" onclick="focusAgent(${p.id})">
+          <span class="tag">#${p.id} ${p.name} (${p.age}세)</span>
+          <span style="color:#94a3b8;font-size:0.78rem;">🧬${p.telo}% · ⚡${p.energy}%</span><br>
+          <span style="font-size:0.81rem;color:#cbd5e1;">${p.diary.join(' → ')}</span>
+        </div>
+      `).join('');
+    }
+
+    window.focusAgent = function(id) {
+      const p = agents.find(a => a.id === id);
+      if (!p) return;
+      selectedAgent = p;
+      showPersonCard(p);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    function showPersonCard(p) {
+      const card = document.getElementById('personCard');
+      card.style.display = 'block';
+      const diaryHtml = (p.diary || []).map(d => `<div style="margin-top:3px;font-size:0.79rem;color:#cbd5e1;">• ${d}</div>`).join('');
+      card.innerHTML = `
+        <strong>#${p.id} ${p.name}</strong> (${p.age}세)<br>
+        <div style="font-size:0.79rem;color:#94a3b8;margin:3px 0 6px;">🧬 텔로미어 ${p.telo}% · ⚡ 체력 ${p.energy}% · 🤝 협동성 ${p.coop}%</div>
+        <div style="border-top:1px solid #334155;padding-top:5px;"><b>오늘 24시간 일상</b>${diaryHtml}</div>
+      `;
+    }
+
+    function renderLogs() {
+      const dl = document.getElementById('dailyLogs');
+      dl.innerHTML = [...world.daily_logs].reverse().map(d =>
+        `<div class="log-item"><span class="tag">[DAY ${d.day} · ${d.date_label}]</span>인구 ${d.pop}명 (출생 +${d.births} / 사망 -${d.deaths}) · 24시간 이동 ${d.moves}회 · 거주지 ${d.occ}곳</div>`
+      ).join('');
+
+      const ev = document.getElementById('eventsList');
+      ev.innerHTML = [...world.events].reverse().map(e =>
+        `<div class="log-item"><span class="tag">[${e.year}]</span>${e.text}</div>`
+      ).join('');
+    }
+
+    function loop() {
+      tick++;
+      if (world && animRunning) {
+        updateAgents();
+        drawWorld();
+      }
+      requestAnimationFrame(loop);
+    }
+
+    function updateAgents() {
       const H = world.meta.height;
       const W = world.meta.width;
+      for (const a of agents) {
+        a.r += a.vr;
+        a.c += a.vc;
+        // 자기 거주지 주변을 자연스럽게 배회 (바다로는 안 들어감)
+        const rr = Math.max(0, Math.min(H - 1, Math.round(a.r)));
+        const cc = ((Math.round(a.c) % W) + W) % W;
+        if (world.terrain[rr][cc] === 0 || Math.hypot(a.r - a.baseR, a.c - a.baseC) > 1.4) {
+          a.vr = (a.baseR - a.r) * 0.02 + (Math.random() - 0.5) * 0.01;
+          a.vc = (a.baseC - a.c) * 0.02 + (Math.random() - 0.5) * 0.01;
+        } else if (Math.random() < 0.02) {
+          a.vr = (Math.random() - 0.5) * 0.018;
+          a.vc = (Math.random() - 0.5) * 0.018;
+        }
+      }
+    }
+
+    function drawWorld() {
+      const H = world.meta.height;
+      const W = world.meta.width;
+      const cw = canvas.width;
+      const ch = canvas.height;
+
+      // 확대/전체 보기 카메라 계산
+      let viewR0 = 0, viewC0 = 0, viewRows = H, viewCols = W;
+      if (zoomMode === 'origin') {
+        const [or, oc] = world.meta.origin;
+        viewRows = 16;
+        viewCols = 32;
+        viewR0 = Math.max(0, Math.min(H - viewRows, or - Math.floor(viewRows / 2)));
+        viewC0 = Math.max(0, Math.min(W - viewCols, oc - Math.floor(viewCols / 2)));
+      }
+
+      const cellW = cw / viewCols;
+      const cellH = ch / viewRows;
+
+      // 현재 한국 시간 기준 낮/밤 반영
+      const nowHour = new Date().getHours();
+      const isNight = nowHour < 6 || nowHour >= 19;
+      document.getElementById('hudOverlay').textContent = isNight
+        ? `🌙 밤 (${nowHour}시) · 원시 인류가 땅 위에서 쉬고 있어요 (사람을 클릭해 보세요!)`
+        : `☀️ 낮 (${nowHour}시) · 원시 인류가 대륙을 돌아다니며 채집 중 (사람을 클릭해 보세요!)`;
 
       // 지형 그리기
-      for (let r = 0; r < H; r++) {
-        for (let c = 0; c < W; c++) {
-          ctx.fillStyle = TERRAIN_COLORS[world.terrain[r][c]] || '#071e30';
-          ctx.fillRect(c * CELL_PX, r * CELL_PX, CELL_PX, CELL_PX);
+      for (let r = 0; r < viewRows; r++) {
+        for (let c = 0; c < viewCols; c++) {
+          const gr = viewR0 + r;
+          const gc = (viewC0 + c) % W;
+          const t = world.terrain[gr][gc];
+          const pal = TERRAIN_PALETTE[t] || TERRAIN_PALETTE[0];
+          const wave = (t === 0 && (gr + gc + Math.floor(tick / 40)) % 7 === 0) ? pal[1] : pal[0];
+          ctx.fillStyle = wave;
+          ctx.fillRect(c * cellW, r * cellH, Math.ceil(cellW), Math.ceil(cellH));
         }
       }
 
-      // 최초 발원지
+      // 최초 발원지 모닥불 빛
       const [or, oc] = world.meta.origin;
-      ctx.fillStyle = 'rgba(250, 204, 21, 0.35)';
-      ctx.beginPath();
-      ctx.arc(oc * CELL_PX + 5, or * CELL_PX + 5, 9, 0, Math.PI * 2);
-      ctx.fill();
-
-      // 인류 정착지
-      for (const [r, c, count, tech] of snap.cells) {
-        const radius = Math.min(9.5, 2.2 + Math.sqrt(count) * 0.72);
-        ctx.fillStyle = tech >= 5 ? '#38bdf8' : (tech >= 2.5 ? '#fb923c' : '#f97316');
+      const ox = (oc - viewC0 + 0.5) * cellW;
+      const oy = (or - viewR0 + 0.5) * cellH;
+      if (ox >= 0 && ox <= cw && oy >= 0 && oy <= ch) {
+        const glow = 10 + Math.sin(tick * 0.12) * 3;
+        const grad = ctx.createRadialGradient(ox, oy, 2, ox, oy, glow * 1.8);
+        grad.addColorStop(0, 'rgba(251, 191, 36, 0.75)');
+        grad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+        ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.arc(c * CELL_PX + 5, r * CELL_PX + 5, radius, 0, Math.PI * 2);
+        ctx.arc(ox, oy, glow * 1.8, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,0.65)';
-        ctx.lineWidth = 0.8;
+      }
+
+      // 살아 움직이는 인류 그리기
+      for (const a of agents) {
+        const px = (a.c - viewC0 + 0.5) * cellW;
+        const py = (a.r - viewR0 + 0.5) * cellH;
+        if (px < -10 || px > cw + 10 || py < -10 || py > ch + 10) continue;
+
+        const rSize = zoomMode === 'origin' ? 4.5 : 2.6;
+        ctx.fillStyle = (selectedAgent && selectedAgent.id === a.id) ? '#38bdf8' : '#fed7aa';
+        ctx.beginPath();
+        ctx.arc(px, py, rSize, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#9a3412';
+        ctx.lineWidth = 1;
         ctx.stroke();
       }
 
-      // 상단 수치 업데이트
-      document.getElementById('statYear').textContent = `${snap.year.toLocaleString()}년`;
-      document.getElementById('statEra').textContent = snap.era;
-      document.getElementById('statPop').textContent = `${snap.pop.toLocaleString()}명`;
-      document.getElementById('statOcc').textContent = `거주지 ${snap.cells.length}곳`;
-      document.getElementById('statLife').textContent = `${snap.avg_life}세`;
-      document.getElementById('statTech').textContent = `${snap.avg_tech}`;
-      document.getElementById('snapInfo').textContent = `DAY ${snap.day} · ${snap.year}년 시점`;
-    }
-
-    function renderEvents() {
-      const list = document.getElementById('eventsList');
-      list.innerHTML = '';
-      const evs = [...world.events].reverse();
-      document.getElementById('eventCount').textContent = `총 ${evs.length}건`;
-      for (const ev of evs) {
-        const div = document.createElement('div');
-        div.className = `event-item ${ev.type || ''}`;
-        div.innerHTML = `<span class="event-year">[DAY ${ev.day} · ${ev.year}년]</span>${ev.text}`;
-        list.appendChild(div);
+      // 밤 어두운 대기 필터
+      if (isNight) {
+        ctx.fillStyle = 'rgba(4, 10, 24, 0.35)';
+        ctx.fillRect(0, 0, cw, ch);
       }
     }
 
-    function renderCharts() {
-      const labels = world.history.map(h => h.year);
-      const pops = world.history.map(h => h.pop);
-      const lifes = world.history.map(h => h.avg_life);
-      const techs = world.history.map(h => h.avg_tech);
-
-      new Chart(document.getElementById('popChart'), {
-        type: 'line',
-        data: {
-          labels,
-          datasets: [{
-            label: '인구(명)',
-            data: pops,
-            borderColor: '#38bdf8',
-            backgroundColor: 'rgba(56, 189, 248, 0.14)',
-            fill: true,
-            borderWidth: 2,
-            pointRadius: 0
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { labels: { color: '#cbd5e1' } } },
-          scales: {
-            x: { ticks: { color: '#94a3b8', maxTicksLimit: 8 }, grid: { color: 'rgba(148,163,184,0.1)' } },
-            y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.1)' } }
-          }
-        }
-      });
-
-      new Chart(document.getElementById('lifeChart'), {
-        type: 'line',
-        data: {
-          labels,
-          datasets: [
-            {
-              label: '평균 수명(세)',
-              data: lifes,
-              borderColor: '#fbbf24',
-              borderWidth: 2,
-              pointRadius: 0,
-              yAxisID: 'y'
-            },
-            {
-              label: '환경 적응지수',
-              data: techs,
-              borderColor: '#34d399',
-              borderWidth: 2,
-              pointRadius: 0,
-              yAxisID: 'y1'
-            }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { labels: { color: '#cbd5e1' } } },
-          scales: {
-            x: { ticks: { color: '#94a3b8', maxTicksLimit: 8 }, grid: { color: 'rgba(148,163,184,0.1)' } },
-            y: { position: 'left', ticks: { color: '#fbbf24' }, grid: { color: 'rgba(148,163,184,0.1)' } },
-            y1: { position: 'right', ticks: { color: '#34d399' }, grid: { drawOnChartArea: false } }
-          }
-        }
-      });
-    }
-
-    // 캔버스 마우스 툴팁
-    const canvasEl = document.getElementById('earthCanvas');
-    const tooltipEl = document.getElementById('mapTooltip');
-    canvasEl.addEventListener('mousemove', (e) => {
+    canvas.addEventListener('click', (e) => {
       if (!world) return;
-      const rect = canvasEl.getBoundingClientRect();
-      const scaleX = canvasEl.width / rect.width;
-      const scaleY = canvasEl.height / rect.height;
-      const c = Math.floor(((e.clientX - rect.left) * scaleX) / CELL_PX);
-      const r = Math.floor(((e.clientY - rect.top) * scaleY) / CELL_PX);
-      const snap = world.snapshots[currentSnapIdx];
-      const cell = snap.cells.find(x => x[0] === r && x[1] === c);
-      if (cell) {
-        tooltipEl.style.display = 'block';
-        tooltipEl.style.left = (e.clientX - rect.left + 12) + 'px';
-        tooltipEl.style.top = (e.clientY - rect.top + 12) + 'px';
-        tooltipEl.innerHTML = `좌표 (${r}, ${c})<br>인구: <b>${cell[2]}명</b><br>기술 수준: <b>${cell[3]}</b>`;
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+      const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+
+      const H = world.meta.height, W = world.meta.width;
+      let viewR0 = 0, viewC0 = 0, viewRows = H, viewCols = W;
+      if (zoomMode === 'origin') {
+        const [or, oc] = world.meta.origin;
+        viewRows = 16; viewCols = 32;
+        viewR0 = Math.max(0, Math.min(H - viewRows, or - Math.floor(viewRows / 2)));
+        viewC0 = Math.max(0, Math.min(W - viewCols, oc - Math.floor(viewCols / 2)));
+      }
+      const cellW = canvas.width / viewCols;
+      const cellH = canvas.height / viewRows;
+
+      let best = null, bestDist = 25;
+      for (const a of agents) {
+        const px = (a.c - viewC0 + 0.5) * cellW;
+        const py = (a.r - viewR0 + 0.5) * cellH;
+        const d = Math.hypot(px - x, py - y);
+        if (d < bestDist) { bestDist = d; best = a; }
+      }
+      if (best) {
+        selectedAgent = best;
+        showPersonCard(best);
       } else {
-        tooltipEl.style.display = 'none';
+        selectedAgent = null;
+        document.getElementById('personCard').style.display = 'none';
       }
     });
-    canvasEl.addEventListener('mouseleave', () => { tooltipEl.style.display = 'none'; });
 
-    document.getElementById('timeSlider').addEventListener('input', (e) => {
-      renderSnapshot(parseInt(e.target.value, 10));
+    document.getElementById('toggleAnim').addEventListener('click', (e) => {
+      animRunning = !animRunning;
+      e.target.textContent = animRunning ? '⏸ 세상 일시정지' : '▶ 세상 재생';
     });
-    document.getElementById('latestBtn').addEventListener('click', () => {
-      if (!world) return;
-      const idx = world.snapshots.length - 1;
-      document.getElementById('timeSlider').value = idx;
-      renderSnapshot(idx);
-    });
-    document.getElementById('playBtn').addEventListener('click', () => {
-      const btn = document.getElementById('playBtn');
-      if (playTimer) {
-        clearInterval(playTimer);
-        playTimer = null;
-        btn.textContent = '▶ 재생';
-        return;
-      }
-      if (!world) return;
-      if (currentSnapIdx >= world.snapshots.length - 1) currentSnapIdx = 0;
-      btn.textContent = '⏸ 일시정지';
-      playTimer = setInterval(() => {
-        currentSnapIdx++;
-        if (currentSnapIdx >= world.snapshots.length) {
-          clearInterval(playTimer);
-          playTimer = null;
-          btn.textContent = '▶ 재생';
-          return;
-        }
-        document.getElementById('timeSlider').value = currentSnapIdx;
-        renderSnapshot(currentSnapIdx);
-      }, 280);
-    });
+    document.getElementById('zoomOrigin').addEventListener('click', () => { zoomMode = 'origin'; drawWorld(); });
+    document.getElementById('zoomWorld').addEventListener('click', () => { zoomMode = 'world'; drawWorld(); });
 
-    loadWorld();
+    init();
   </script>
 </body>
 </html>
