@@ -285,8 +285,21 @@
       const msg = turnEvents[(simState.turn - 2) % turnEvents.length];
       if (ev) ev.insertAdjacentHTML('afterbegin', `<div class="log-item"><span class="tag">[${yr}]</span>${msg}</div>`);
       if (agents.length > 0) {
+        agents.forEach(ag => {
+          ag.age = (ag.age || 10) + 10;
+          ag.telo = Math.max(5, +((ag.telo || 75) - 6.5).toFixed(1));
+          if (ag.name === '카야') {
+            ag.thought = ag.age === 20 ? '스무 살이 됐다. 이제 내가 무리의 선두 사냥꾼이야.' : (ag.age === 30 ? '서른 살. 타루 할아버지가 남긴 불씨를 이제 내 아이들이 잇는다.' : `${ag.age}세, 대평원의 변화 속에서 살아남는 법을 익히고 있다.`);
+          } else if (ag.name === '타루' && ag.age >= 68) {
+            ag.mood = '🕯️ 전설';
+            ag.energy = 0;
+            ag.thought = '카야에게 투창기와 불씨를 모두 물려주고 눈을 감았다.';
+          }
+        });
         agents[0].shout = `카-루! (${yr}, 새로운 10년이 지나고 있어!)`;
         agents[0].shoutTimer = 180;
+        if (typeof renderPeopleList === 'function') renderPeopleList();
+        if (typeof showPersonCard === 'function' && focusedAgentId) showPersonCard(focusedAgentId);
       }
     };
     let agents = [];
