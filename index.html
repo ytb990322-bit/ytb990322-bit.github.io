@@ -91,7 +91,7 @@
       z-index: 10;
     }
     .dpad-hud {
-      position: absolute; bottom: 60px; left: 16px; z-index: 12;
+      position: absolute; bottom: 18px; right: 16px; z-index: 12;
       display: none; grid-template-columns: repeat(3, 42px); gap: 5px;
       background: rgba(15, 23, 42, 0.65); padding: 8px; border-radius: 14px;
       border: 1px solid rgba(255,255,255,0.14); backdrop-filter: blur(6px);
@@ -1335,9 +1335,10 @@
       const sub = document.getElementById('subtitleHud');
       const talking = agents.find(x => x.shoutTimer > 0 && x.shout);
       if (talking) {
+        sub.style.display = 'block';
         sub.textContent = `🗣️ ${talking.name}: "${talking.shout}"`;
       } else {
-        sub.textContent = `💭 ${selectedAgent.name}: "${selectedAgent.thought}"`;
+        sub.style.display = 'none';
       }
       document.getElementById('hudOverlay').textContent =
         camMode === 'pov'
