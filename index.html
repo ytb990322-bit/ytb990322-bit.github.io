@@ -195,9 +195,9 @@
       <h1>🌍 가상 지구 1:1 관찰소</h1>
     </div>
     <div class="hud-right">
-      <div class="hud-chip" id="clockChip">⏳ BCE 9,990 · 1턴</div>
-      <div class="hud-chip" id="popChip">👥 세계 428만 · 4대 세력</div>
-      <div class="hud-chip" id="teloChip">🌡️ -2.6°C · 기술 0.6 · 갈등 27</div>
+      <div class="hud-chip" id="clockChip">📅 DAY 1 · 1년 1일차 (24H)</div>
+      <div class="hud-chip" id="popChip">👥 원시 인류 2명</div>
+      <div class="hud-chip" id="teloChip">🧬 평균 텔로미어 74.3</div>
     </div>
   </div>
 
@@ -221,7 +221,6 @@
 
     <div class="controls-bar">
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-        <button class="btn active" id="nextTurnBtn" onclick="advanceTurn()" style="background:#059669;border-color:#10b981;">⏭ 다음 10년 진행</button>
         <button class="btn active" id="toggleAnim">⏸ 세상 일시정지</button>
         <button class="btn active" id="povBtn">👁️ 1인칭 시점</button>
         <button class="btn" id="followBtn">🎥 위에서 따라가기</button>
@@ -229,13 +228,14 @@
         <button class="btn" id="skyBtn">🦅 하늘에서 보기</button>
       </div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-        <span style="font-size:0.78rem;color:#94a3b8;margin-right:2px;">🌍 세력·대륙:</span>
-        <button class="btn" onclick="jumpRegion('africa')">🏕️ 나투프(레반트)</button>
-        <button class="btn" onclick="jumpRegion('europe')">🐘 유라시아(매머드)</button>
-        <button class="btn" onclick="jumpRegion('usa')">🦬 아메리카(타루)</button>
-        <button class="btn" onclick="jumpRegion('china')">🌾 동아시아(황하)</button>
-        <button class="btn" onclick="jumpRegion('korea')">🇰🇷 한국</button>
-        <button class="btn" onclick="jumpRegion('japan')">🇯🇵 일본</button>
+        <span style="font-size:0.78rem;color:#94a3b8;margin-right:2px;">🌍 대륙 탐험:</span>
+        <button class="btn" onclick="jumpRegion('africa')">아프리카</button>
+        <button class="btn" onclick="jumpRegion('europe')">유럽</button>
+        <button class="btn" onclick="jumpRegion('india')">인도</button>
+        <button class="btn" onclick="jumpRegion('china')">중국</button>
+        <button class="btn" onclick="jumpRegion('korea')">한국</button>
+        <button class="btn" onclick="jumpRegion('japan')">일본</button>
+        <button class="btn" onclick="jumpRegion('usa')">미국</button>
       </div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
         <span style="font-size:0.78rem;color:#94a3b8;margin-right:2px;">✨ 세상 개입:</span>
@@ -424,9 +424,10 @@
       const res = await fetch('data/world.json?t=' + Date.now());
       world = await res.json();
 
-      document.getElementById('clockChip').textContent = `⏳ BCE ${9990 - (simState.turn - 1) * 10} · ${simState.turn}턴`;
-      document.getElementById('popChip').textContent = `👥 세계 ${simState.pop}만 · 4대 세력`;
-      document.getElementById('teloChip').textContent = `🌡️ ${simState.temp.toFixed(1)}°C · 기술 ${simState.tech.toFixed(1)} · 갈등 ${simState.conflict}`;
+      document.getElementById('clockChip').textContent = `📅 DAY ${world.meta.day} · ${world.meta.current_year}`;
+      document.getElementById('popChip').textContent = `👥 원시 인류 ${world.meta.pop}명`;
+      const lastHist = world.history[world.history.length - 1];
+      document.getElementById('teloChip').textContent = `🧬 평균 텔로미어 ${lastHist ? lastHist.avg_telo : '-'}`;
 
       initThree();
       renderLogs();
