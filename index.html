@@ -372,33 +372,44 @@
         }
       }
 
-      // 1-2) 자유의지 자연 번식: 건강한 남녀가 가까이 있고 허기가 적당할 때 자손 출산!
+      // 1-2) 자유의지 자연 번식 + 근친 회피 본능 + 유익한 돌연변이(유전병 극복)
       if (breedCd > 0) breedCd--;
       if (breedCd <= 0 && agents.length < 40) {
-        const males = agents.filter(a => a.sex === 'M' && a.energy > 65 && a.hunger < 65 && a.age >= 16);
-        const females = agents.filter(a => a.sex === 'F' && a.energy > 65 && a.hunger < 65 && a.age >= 16);
+        const males = agents.filter(a => a.sex === 'M' && a.energy > 55 && a.hunger < 70 && a.age >= 15);
+        const females = agents.filter(a => a.sex === 'F' && a.energy > 55 && a.hunger < 70 && a.age >= 15);
         for (const f of females) {
-          const m = males.find(x => Math.hypot(x.x - f.x, x.y - f.y) < 38);
-          if (m && Math.random() < 0.04) {
-            breedCd = 260;
+          // 근친 회피 본능: 가까운 남자 중 혈연(lineage)이 가장 먼 상대를 우선 선택
+          const nearMales = males.filter(x => Math.hypot(x.x - f.x, x.y - f.y) < 48)
+            .sort((a, b) => (a.lineage === f.lineage ? 1 : 0) - (b.lineage === f.lineage ? 1 : 0));
+          const m = nearMales[0];
+          if (m && Math.random() < 0.06) {
+            breedCd = 220;
             const childSex = Math.random() < 0.5 ? 'M' : 'F';
             const namesM = ['카야', '노아', '이든', '타루', '바르', '세오', '루안', '도하'];
             const namesF = ['수아', '하라', '미아', '세나', '이레', '라온', '유나', '소이'];
             const nm = childSex === 'M' ? namesM[nextId % namesM.length] : namesF[nextId % namesF.length];
+            const sameLineage = m.lineage === f.lineage;
+            // 근친 시 유전 다양성 일시 하락, 단 자연 돌연변이(45% 확률)로 새로운 유전자형 분화 → 유전병 극복!
+            const mutation = Math.random() < 0.45;
+            const baseDna = ((m.dna || 95) + (f.dna || 95)) / 2;
+            const childDna = Math.max(48, Math.min(99, +(baseDna - (sameLineage ? 10 : 3) + (mutation ? 12 : 0)).toFixed(1)));
+            const newLineage = mutation ? `M${nextId}` : `${m.lineage}-${f.lineage}`.slice(0, 5);
             const baby = {
               id: nextId++, name: nm, sex: childSex, age: 1,
+              lineage: newLineage, dna: childDna,
               x: f.x + 12, y: f.y + 8, vx: 0, vy: 0, timer: 0,
               telo: +((m.telo + f.telo) / 2 + 2).toFixed(1),
-              energy: 95, hunger: 20,
-              mood: '👶 새 생명 탄생',
-              intent: `${m.name}·${f.name} 사이에서 태어남`,
-              thought: '새로운 세상이 밝고 따뜻해.',
-              diary: [`${simYear}년차 출생`],
+              energy: childDna < 62 ? 78 : 96, hunger: 20,
+              mood: mutation ? '🧬 새 유전자(건강)' : (childDna < 62 ? '⚠️ 유전 취약' : '👶 새 생명 탄생'),
+              intent: `${m.name}·${f.name} 사이에서 태어남 (유전 다양성 ${childDna}%)`,
+              thought: mutation ? '몸에 새로운 힘이 도는 것 같아.' : '새로운 세상이 밝고 따뜻해.',
+              diary: [`${simYear}년차 출생 (DNA 다양성 ${childDna}%)`],
               shout: `응애! (${nm} 탄생!)`, shoutTimer: 160, trail: []
             };
             agents.push(baby);
+            const note = mutation ? ' · 유익한 돌연변이로 유전병 저항력 확보!' : (childDna < 62 ? ' · 근친 유전병 주의' : '');
             document.getElementById('eventsList').insertAdjacentHTML('afterbegin',
-              `<div class="log-item"><span class="tag">[${simYear}년차 · 출생]</span>${m.name}과 ${f.name} 사이에서 <strong>${nm}</strong> 탄생! (총 ${agents.length}명)</div>`);
+              `<div class="log-item"><span class="tag">[${simYear}년차 · 출생]</span>${m.name}과 ${f.name} 사이에서 <strong>${nm}</strong> 탄생 (DNA ${childDna}%${note})</div>`);
             updateHUD();
             break;
           }
@@ -460,8 +471,8 @@
           const ang = Math.atan2(nearHuman.y - w.y, nearHuman.x - w.x);
           w.vx = Math.cos(ang) * w.spd; w.vy = Math.sin(ang) * w.spd;
           if (Math.hypot(nearHuman.x - w.x, nearHuman.y - w.y) < 16 && w.attackCd <= 0) {
-            w.attackCd = 50;
-            nearHuman.energy = Math.max(0, nearHuman.energy - (w.kind === 'tiger' ? 22 : 12));
+            w.attackCd = 70;
+            nearHuman.energy = Math.max(0, nearHuman.energy - (w.kind === 'tiger' ? 12 : 7));
             nearHuman.mood = nearHuman.energy <= 0 ? '💀 사망' : '🩸 맹수 습격!';
             nearHuman.shout = nearHuman.energy <= 0 ? '으-악...' : '악!! 물렸다!';
             nearHuman.shoutTimer = 110;
@@ -689,7 +700,7 @@
       pc.style.display = 'block';
       pc.innerHTML = `
         <strong>${a.sex === 'F' ? '👩' : '👨'} #${a.id} ${a.name}</strong> (${a.age}세) · ${a.mood}
-        <div style="color:#94a3b8;margin-top:3px;">🧬 텔로미어 ${a.telo}% · ⚡ 체력 ${Math.round(a.energy)}% · 🍖 허기 ${Math.round(a.hunger)}%</div>
+        <div style="color:#94a3b8;margin-top:3px;">🧬 텔로미어 ${a.telo}% · 다양성 ${a.dna || 98}% · ⚡ 체력 ${Math.round(a.energy)}% · 🍖 허기 ${Math.round(a.hunger)}%</div>
         <div style="color:#38bdf8;margin-top:3px;">${a.intent}</div>
       `;
       renderPeopleFeed();
@@ -830,6 +841,8 @@
       world.people.forEach((p, idx) => {
         agents.push({
           ...p,
+          lineage: idx === 0 ? 'A' : 'B',
+          dna: 98.0,
           x: 560 + idx * 36,
           y: 380 + idx * 14,
           vx: 0, vy: 0, timer: 0,
