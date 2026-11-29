@@ -17,7 +17,7 @@
       justify-content: space-between;
       align-items: center;
       padding: 12px 18px;
-      background: rgba(7, 12, 22, 0.92);
+      background: rgba(7, 12, 22, 0.94);
       border-bottom: 1px solid #1e293b;
       position: sticky;
       top: 0;
@@ -45,7 +45,7 @@
       animation: pulse 1.5s infinite;
     }
     @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
-    .hud-right { display: flex; gap: 12px; align-items: center; font-size: 0.85rem; color: #cbd5e1; flex-wrap: wrap; }
+    .hud-right { display: flex; gap: 10px; align-items: center; font-size: 0.84rem; color: #cbd5e1; flex-wrap: wrap; }
     .hud-chip {
       background: #0f172a;
       border: 1px solid #1e293b;
@@ -71,7 +71,7 @@
       width: 100%;
       height: auto;
       display: block;
-      cursor: grab;
+      cursor: pointer;
     }
     .overlay-hud {
       position: absolute;
@@ -79,7 +79,7 @@
       left: 12px;
       background: rgba(6, 12, 22, 0.78);
       backdrop-filter: blur(6px);
-      border: 1px solid rgba(148, 163, 184, 0.2);
+      border: 1px solid rgba(148, 163, 184, 0.22);
       border-radius: 10px;
       padding: 8px 12px;
       font-size: 0.8rem;
@@ -89,13 +89,13 @@
       position: absolute;
       bottom: 14px;
       left: 14px;
-      background: rgba(15, 23, 42, 0.92);
+      background: rgba(15, 23, 42, 0.93);
       backdrop-filter: blur(8px);
       border: 1px solid #38bdf8;
       border-radius: 12px;
-      padding: 10px 14px;
+      padding: 11px 14px;
       font-size: 0.84rem;
-      max-width: 310px;
+      max-width: 340px;
       display: none;
       z-index: 15;
     }
@@ -142,7 +142,7 @@
     .log-item {
       font-size: 0.84rem;
       color: #cbd5e1;
-      padding: 6px 0;
+      padding: 7px 0;
       border-bottom: 1px solid rgba(30,41,59,0.6);
     }
     .log-item:last-child { border-bottom: none; }
@@ -166,7 +166,7 @@
     <div class="canvas-frame">
       <canvas id="worldCanvas" width="1080" height="540"></canvas>
       <div class="overlay-hud" id="hudOverlay">
-        ☀️ 낮 · 원시 인류가 대륙을 돌아다니며 채집 중 (사람을 클릭해 보세요!)
+        ☀️ 낮 · 사람을 클릭하면 카메라가 줌인해서 계속 따라다녀요!
       </div>
       <div class="person-card" id="personCard"></div>
     </div>
@@ -174,8 +174,9 @@
     <div class="controls-bar">
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
         <button class="btn active" id="toggleAnim">⏸ 세상 일시정지</button>
-        <button class="btn" id="zoomOrigin">📍 발원지 중심으로 보기</button>
+        <button class="btn" id="zoomOrigin">📍 발원지 주변 보기</button>
         <button class="btn" id="zoomWorld">🌐 지구 전체 보기</button>
+        <button class="btn" id="unfollowBtn" style="display:none;background:#b45309;border-color:#fbbf24;">🎯 추적 해제</button>
       </div>
       <div style="font-size:0.8rem;color:#94a3b8;">
         현실 시간과 동일한 <b>1일 24시간 · 1년 365일</b> 속도로 기록됩니다
@@ -185,8 +186,8 @@
 
   <div class="log-strip">
     <div class="card">
-      <h2>📓 오늘의 개인 일상 (누군가의 하루)</h2>
-      <div id="peopleFeed" style="max-height:260px;overflow-y:auto;"></div>
+      <h2>📓 오늘의 개인 일상 (클릭하면 따라갑니다)</h2>
+      <div id="peopleFeed" style="max-height:280px;overflow-y:auto;"></div>
     </div>
     <div class="card">
       <h2>📜 지구 관찰 일지 & 사건</h2>
@@ -198,33 +199,17 @@
   <script>
     let world = null;
     let agents = [];
+    let props = []; // 나무, 바위 등 자연 오브젝트
     let animRunning = true;
-    let zoomMode = 'origin'; // 'origin' or 'world'
+    let zoomMode = 'origin'; // 'origin', 'world', 'follow'
     let selectedAgent = null;
     let tick = 0;
 
     const canvas = document.getElementById('worldCanvas');
     const ctx = canvas.getContext('2d');
 
-    const TERRAIN_PALETTE = {
-      0: ['#061d30', '#072238'], // 바다
-      1: ['#5c6152', '#686d5c'], // 산악/황무지
-      2: ['#2d6a3e', '#337546'], // 초원
-      3: ['#1c8248', '#229152'], // 비옥한 강가
-    };
-
-    const ACTIONS_DAY = [
-      '열매와 뿌리 채집 중',
-      '강가에서 물 마시는 중',
-      '주변 지형 탐색 중',
-      '동료와 무리 지어 이동 중',
-      '돌과 나뭇가지 줍는 중'
-    ];
-    const ACTIONS_NIGHT = [
-      '모닥불 곁에서 휴식 중',
-      '수풀 아래에서 수면 중',
-      '밤 추위를 피해 모여 있는 중'
-    ];
+    const OUTFITS = ['#92400e', '#78350f', '#b45309', '#65a30d', '#57534e', '#9a3412'];
+    const HAIRS = ['#1c1917', '#292524', '#451a03', '#09090b'];
 
     async function init() {
       const res = await fetch('data/world.json?t=' + Date.now());
@@ -235,24 +220,45 @@
       const lastHist = world.history[world.history.length - 1];
       document.getElementById('teloChip').textContent = `🧬 평균 텔로미어 ${lastHist ? lastHist.avg_telo : '-'}`;
 
-      // 실제 개개인(world.people) 데이터를 살아 움직이는 아바타로 펼치기
+      // 자연 오브젝트(나무·바위) 절차적 배치
+      const H = world.meta.height, W = world.meta.width;
+      for (let r = 0; r < H; r++) {
+        for (let c = 0; c < W; c++) {
+          const t = world.terrain[r][c];
+          if (t === 3 && ((r * 31 + c * 17) % 5 === 0)) {
+            props.push({ type: 'tree', r: r + 0.3, c: c + 0.3, s: 0.7 + ((r + c) % 3) * 0.15 });
+          } else if (t === 2 && ((r * 19 + c * 23) % 11 === 0)) {
+            props.push({ type: 'tree', r: r + 0.6, c: c + 0.6, s: 0.65 });
+          } else if (t === 1 && ((r * 13 + c * 29) % 4 === 0)) {
+            props.push({ type: 'rock', r: r + 0.5, c: c + 0.5, s: 0.7 });
+          }
+        }
+      }
+
       const people = world.people || [];
       for (const p of people) {
+        const vr = (Math.random() - 0.5) * 0.016;
+        const vc = (Math.random() - 0.5) * 0.016;
         agents.push({
           id: p.id,
           name: p.name,
           baseR: p.r,
           baseC: p.c,
-          r: p.r + (Math.random() - 0.5) * 0.8,
-          c: p.c + (Math.random() - 0.5) * 0.8,
-          vr: (Math.random() - 0.5) * 0.015,
-          vc: (Math.random() - 0.5) * 0.015,
+          r: p.r + (Math.random() - 0.5) * 0.75,
+          c: p.c + (Math.random() - 0.5) * 0.75,
+          vr, vc,
+          angle: Math.atan2(vr, vc),
+          phase: Math.random() * 10,
+          outfit: OUTFITS[p.id % OUTFITS.length],
+          hair: HAIRS[p.id % HAIRS.length],
+          hasSpear: p.id % 3 === 0,
           age: p.age,
           telo: p.telo,
           energy: p.energy,
           coop: p.coop,
           thought: p.thought || '오늘도 무사히 해가 지길...',
-          diary: p.diary || []
+          diary: p.diary || [],
+          trail: [[p.r, p.c]]
         });
       }
 
@@ -261,9 +267,21 @@
       requestAnimationFrame(loop);
     }
 
+    function renderLogs() {
+      const dl = document.getElementById('dailyLogs');
+      dl.innerHTML = [...world.daily_logs].reverse().map(d =>
+        `<div class="log-item"><span class="tag">[DAY ${d.day} · ${d.date_label}]</span>인구 ${d.pop}명 (출생 +${d.births} / 사망 -${d.deaths}) · 24시간 이동 ${d.moves}회 · 거주지 ${d.occ}곳</div>`
+      ).join('');
+
+      const ev = document.getElementById('eventsList');
+      ev.innerHTML = [...world.events].reverse().map(e =>
+        `<div class="log-item"><span class="tag">[${e.year}]</span>${e.text}</div>`
+      ).join('');
+    }
+
     function renderPeopleFeed() {
       const feed = document.getElementById('peopleFeed');
-      const sample = agents.slice(0, 20);
+      const sample = agents.slice(0, 25);
       feed.innerHTML = sample.map(p => `
         <div class="log-item" style="cursor:pointer;" onclick="focusAgent(${p.id})">
           <span class="tag">#${p.id} ${p.name} (${p.age}세)</span>
@@ -274,10 +292,22 @@
       `).join('');
     }
 
+    function updateFollowBtn() {
+      const btn = document.getElementById('unfollowBtn');
+      if (zoomMode === 'follow' && selectedAgent) {
+        btn.style.display = 'inline-block';
+        btn.textContent = `🎯 #${selectedAgent.id} ${selectedAgent.name} 추적 중 (해제)`;
+      } else {
+        btn.style.display = 'none';
+      }
+    }
+
     window.focusAgent = function(id) {
       const p = agents.find(a => a.id === id);
       if (!p) return;
       selectedAgent = p;
+      zoomMode = 'follow';
+      updateFollowBtn();
       showPersonCard(p);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
@@ -294,18 +324,6 @@
       `;
     }
 
-    function renderLogs() {
-      const dl = document.getElementById('dailyLogs');
-      dl.innerHTML = [...world.daily_logs].reverse().map(d =>
-        `<div class="log-item"><span class="tag">[DAY ${d.day} · ${d.date_label}]</span>인구 ${d.pop}명 (출생 +${d.births} / 사망 -${d.deaths}) · 24시간 이동 ${d.moves}회 · 거주지 ${d.occ}곳</div>`
-      ).join('');
-
-      const ev = document.getElementById('eventsList');
-      ev.innerHTML = [...world.events].reverse().map(e =>
-        `<div class="log-item"><span class="tag">[${e.year}]</span>${e.text}</div>`
-      ).join('');
-    }
-
     function loop() {
       tick++;
       if (world && animRunning) {
@@ -316,116 +334,274 @@
     }
 
     function updateAgents() {
-      const H = world.meta.height;
-      const W = world.meta.width;
+      const H = world.meta.height, W = world.meta.width;
       for (const a of agents) {
         a.r += a.vr;
         a.c += a.vc;
-        // 자기 거주지 주변을 자연스럽게 배회 (바다로는 안 들어감)
         const rr = Math.max(0, Math.min(H - 1, Math.round(a.r)));
         const cc = ((Math.round(a.c) % W) + W) % W;
-        if (world.terrain[rr][cc] === 0 || Math.hypot(a.r - a.baseR, a.c - a.baseC) > 1.4) {
+        if (world.terrain[rr][cc] === 0 || Math.hypot(a.r - a.baseR, a.c - a.baseC) > 1.3) {
           a.vr = (a.baseR - a.r) * 0.02 + (Math.random() - 0.5) * 0.01;
           a.vc = (a.baseC - a.c) * 0.02 + (Math.random() - 0.5) * 0.01;
         } else if (Math.random() < 0.02) {
-          a.vr = (Math.random() - 0.5) * 0.018;
-          a.vc = (Math.random() - 0.5) * 0.018;
+          a.vr = (Math.random() - 0.5) * 0.016;
+          a.vc = (Math.random() - 0.5) * 0.016;
+        }
+        const speed = Math.hypot(a.vr, a.vc);
+        if (speed > 0.002) {
+          a.angle = Math.atan2(a.vr, a.vc);
+          a.phase += speed * 14;
+        }
+        if (tick % 12 === 0) {
+          a.trail.push([a.r, a.c]);
+          if (a.trail.length > 28) a.trail.shift();
         }
       }
     }
 
-    function drawWorld() {
-      const H = world.meta.height;
-      const W = world.meta.width;
-      const cw = canvas.width;
-      const ch = canvas.height;
-
-      // 확대/전체 보기 카메라 계산
+    function getCamera() {
+      const H = world.meta.height, W = world.meta.width;
       let viewR0 = 0, viewC0 = 0, viewRows = H, viewCols = W;
-      if (zoomMode === 'origin') {
+      if (zoomMode === 'follow' && selectedAgent) {
+        viewRows = 7.5;
+        viewCols = 15;
+        viewR0 = Math.max(0, Math.min(H - viewRows, selectedAgent.r - viewRows / 2));
+        viewC0 = Math.max(0, Math.min(W - viewCols, selectedAgent.c - viewCols / 2));
+      } else if (zoomMode === 'origin') {
         const [or, oc] = world.meta.origin;
-        viewRows = 16;
-        viewCols = 32;
+        viewRows = 14;
+        viewCols = 28;
         viewR0 = Math.max(0, Math.min(H - viewRows, or - Math.floor(viewRows / 2)));
         viewC0 = Math.max(0, Math.min(W - viewCols, oc - Math.floor(viewCols / 2)));
       }
+      return { viewR0, viewC0, viewRows, viewCols };
+    }
 
-      const cellW = cw / viewCols;
-      const cellH = ch / viewRows;
+    function drawGTAPerson(px, py, scale, a, isSel) {
+      ctx.save();
+      ctx.translate(px, py);
 
-      // 현재 한국 시간 기준 낮/밤 반영
-      const nowHour = new Date().getHours();
-      const isNight = nowHour < 6 || nowHour >= 19;
-      document.getElementById('hudOverlay').textContent = isNight
-        ? `🌙 밤 (${nowHour}시) · 원시 인류가 땅 위에서 쉬고 있어요 (사람을 클릭해 보세요!)`
-        : `☀️ 낮 (${nowHour}시) · 원시 인류가 대륙을 돌아다니며 채집 중 (사람을 클릭해 보세요!)`;
-
-      // 지형 그리기
-      for (let r = 0; r < viewRows; r++) {
-        for (let c = 0; c < viewCols; c++) {
-          const gr = viewR0 + r;
-          const gc = (viewC0 + c) % W;
-          const t = world.terrain[gr][gc];
-          const pal = TERRAIN_PALETTE[t] || TERRAIN_PALETTE[0];
-          const wave = (t === 0 && (gr + gc + Math.floor(tick / 40)) % 7 === 0) ? pal[1] : pal[0];
-          ctx.fillStyle = wave;
-          ctx.fillRect(c * cellW, r * cellH, Math.ceil(cellW), Math.ceil(cellH));
-        }
-      }
-
-      // 최초 발원지 모닥불 빛
-      const [or, oc] = world.meta.origin;
-      const ox = (oc - viewC0 + 0.5) * cellW;
-      const oy = (or - viewR0 + 0.5) * cellH;
-      if (ox >= 0 && ox <= cw && oy >= 0 && oy <= ch) {
-        const glow = 10 + Math.sin(tick * 0.12) * 3;
-        const grad = ctx.createRadialGradient(ox, oy, 2, ox, oy, glow * 1.8);
-        grad.addColorStop(0, 'rgba(251, 191, 36, 0.75)');
-        grad.addColorStop(1, 'rgba(251, 191, 36, 0)');
-        ctx.fillStyle = grad;
+      if (isSel) {
         ctx.beginPath();
-        ctx.arc(ox, oy, glow * 1.8, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // 살아 움직이는 인류 그리기
-      for (const a of agents) {
-        const px = (a.c - viewC0 + 0.5) * cellW;
-        const py = (a.r - viewR0 + 0.5) * cellH;
-        if (px < -10 || px > cw + 10 || py < -10 || py > ch + 10) continue;
-
-        const rSize = zoomMode === 'origin' ? 4.5 : 2.6;
-        ctx.fillStyle = (selectedAgent && selectedAgent.id === a.id) ? '#38bdf8' : '#fed7aa';
-        ctx.beginPath();
-        ctx.arc(px, py, rSize, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#9a3412';
-        ctx.lineWidth = 1;
+        ctx.arc(0, 0, 15 * scale, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+        ctx.lineWidth = 2;
         ctx.stroke();
       }
 
-      // 선택된 사람 또는 대표 몇 명의 속마음 말풍선 띄우기
+      // 바닥 그림자
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
+      ctx.beginPath();
+      ctx.ellipse(2 * scale, 3 * scale, 6 * scale, 4 * scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.rotate(a.angle);
+      const stride = Math.sin(a.phase) * 3.5 * scale;
+
+      // 양발 (걷기)
+      ctx.fillStyle = '#451a03';
+      ctx.beginPath();
+      ctx.ellipse(stride, -3.2 * scale, 2.6 * scale, 1.7 * scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(-stride, 3.2 * scale, 2.6 * scale, 1.7 * scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 몸통·어깨 (가죽옷)
+      ctx.fillStyle = a.outfit;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 4.2 * scale, 6.2 * scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+
+      // 양팔
+      ctx.fillStyle = '#e6b89c';
+      ctx.beginPath();
+      ctx.arc(-stride * 0.7, -6.0 * scale, 2.0 * scale, 0, Math.PI * 2);
+      ctx.arc(stride * 0.7, 6.0 * scale, 2.0 * scale, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 나무 창(일부 인원)
+      if (a.hasSpear && scale >= 0.7) {
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 1.6 * scale;
+        ctx.beginPath();
+        ctx.moveTo(-4 * scale, 6 * scale);
+        ctx.lineTo(10 * scale, 6 * scale);
+        ctx.stroke();
+        ctx.fillStyle = '#cbd5e1';
+        ctx.beginPath();
+        ctx.moveTo(10 * scale, 6 * scale);
+        ctx.lineTo(13 * scale, 5 * scale);
+        ctx.lineTo(13 * scale, 7 * scale);
+        ctx.fill();
+      }
+
+      // 머리 (피부 + 머리카락)
+      ctx.fillStyle = '#f1c2a0';
+      ctx.beginPath();
+      ctx.arc(1.2 * scale, 0, 3.8 * scale, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = a.hair;
+      ctx.beginPath();
+      ctx.arc(-0.2 * scale, 0, 3.8 * scale, Math.PI * 0.35, Math.PI * 1.65);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawWorld() {
+      const H = world.meta.height, W = world.meta.width;
+      const cw = canvas.width, ch = canvas.height;
+      const { viewR0, viewC0, viewRows, viewCols } = getCamera();
+      const cellW = cw / viewCols;
+      const cellH = ch / viewRows;
+
+      const nowHour = new Date().getHours();
+      const isNight = nowHour < 6 || nowHour >= 19;
+      document.getElementById('hudOverlay').textContent = zoomMode === 'follow' && selectedAgent
+        ? `🎯 ${selectedAgent.name} 추적 중 · ${isNight ? '🌙 밤' : '☀️ 낮'} (${nowHour}시)`
+        : (isNight
+          ? `🌙 밤 (${nowHour}시) · 사람을 클릭하면 GTA처럼 클로즈업해서 따라다녀요!`
+          : `☀️ 낮 (${nowHour}시) · 사람을 클릭하면 GTA처럼 클로즈업해서 따라다녀요!`);
+
+      // 1. 부드러운 자연 지형 (바다 + 해변 모래 + 초원 + 숲)
+      ctx.fillStyle = '#072238';
+      ctx.fillRect(0, 0, cw, ch);
+
+      const startR = Math.floor(viewR0) - 1;
+      const startC = Math.floor(viewC0) - 1;
+      for (let r = 0; r <= viewRows + 2; r++) {
+        for (let c = 0; c <= viewCols + 2; c++) {
+          const gr = startR + r;
+          if (gr < 0 || gr >= H) continue;
+          const gc = ((startC + c) % W + W) % W;
+          const t = world.terrain[gr][gc];
+          const drawX = (startC + c - viewC0) * cellW;
+          const drawY = (startR + r - viewR0) * cellH;
+
+          if (t === 0) {
+            // 바다 물결
+            const waveAlpha = 0.06 + 0.04 * Math.sin(tick * 0.04 + gr * 0.7 + gc * 0.5);
+            ctx.fillStyle = `rgba(56, 189, 248, ${waveAlpha})`;
+            ctx.fillRect(drawX, drawY, Math.ceil(cellW) + 1, Math.ceil(cellH) + 1);
+            continue;
+          }
+
+          // 해안 모래 테두리 + 둥근 대륙 느낌
+          const hasSeaAdj = (gr > 0 && world.terrain[gr - 1][gc] === 0) ||
+                            (gr < H - 1 && world.terrain[gr + 1][gc] === 0) ||
+                            world.terrain[gr][(gc + 1) % W] === 0 ||
+                            world.terrain[gr][(gc - 1 + W) % W] === 0;
+          if (hasSeaAdj) {
+            ctx.fillStyle = '#c2a673'; // 모래사장
+            ctx.beginPath();
+            ctx.roundRect(drawX - 2, drawY - 2, cellW + 4, cellH + 4, cellW * 0.28);
+            ctx.fill();
+          }
+
+          ctx.fillStyle = t === 1 ? '#646958' : (t === 2 ? '#2f6e40' : '#1f8449');
+          ctx.beginPath();
+          ctx.roundRect(drawX + (hasSeaAdj ? 2 : -1), drawY + (hasSeaAdj ? 2 : -1), cellW + (hasSeaAdj ? -4 : 2), cellH + (hasSeaAdj ? -4 : 2), hasSeaAdj ? cellW * 0.22 : 0);
+          ctx.fill();
+        }
+      }
+
+      // 2. 자연 오브젝트(나무·바위)
+      const objScale = zoomMode === 'follow' ? 1.3 : (zoomMode === 'origin' ? 0.85 : 0.45);
+      for (const p of props) {
+        const px = (p.c - viewC0) * cellW;
+        const py = (p.r - viewR0) * cellH;
+        if (px < -30 || px > cw + 30 || py < -30 || py > ch + 30) continue;
+        if (p.type === 'tree') {
+          ctx.fillStyle = 'rgba(0,0,0,0.25)';
+          ctx.beginPath();
+          ctx.arc(px + 3 * objScale, py + 3 * objScale, 10 * p.s * objScale, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#14532d';
+          ctx.beginPath();
+          ctx.arc(px, py, 10 * p.s * objScale, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#166534';
+          ctx.beginPath();
+          ctx.arc(px - 2 * objScale, py - 2 * objScale, 6.5 * p.s * objScale, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = '#78716c';
+          ctx.beginPath();
+          ctx.ellipse(px, py, 8 * objScale, 6 * objScale, 0.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // 3. 발원지 모닥불
+      const [or, oc] = world.meta.origin;
+      const ox = (oc - viewC0 + 0.5) * cellW;
+      const oy = (or - viewR0 + 0.5) * cellH;
+      if (ox >= -50 && ox <= cw + 50 && oy >= -50 && oy <= ch + 50) {
+        const glow = (22 + Math.sin(tick * 0.16) * 5) * objScale;
+        const grad = ctx.createRadialGradient(ox, oy, 2, ox, oy, glow * 2);
+        grad.addColorStop(0, 'rgba(251, 146, 60, 0.85)');
+        grad.addColorStop(1, 'rgba(251, 146, 60, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(ox, oy, glow * 2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.arc(ox, oy, 4.5 * objScale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 4. 추적 발자취
+      if (zoomMode === 'follow' && selectedAgent && selectedAgent.trail.length > 1) {
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.75)';
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        selectedAgent.trail.forEach(([tr, tc], idx) => {
+          const tx = (tc - viewC0 + 0.5) * cellW;
+          const ty = (tr - viewR0 + 0.5) * cellH;
+          if (idx === 0) ctx.moveTo(tx, ty); else ctx.lineTo(tx, ty);
+        });
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // 5. GTA 스타일 사람 렌더링
+      const personScale = zoomMode === 'follow' ? 1.45 : (zoomMode === 'origin' ? 0.92 : 0.42);
+      for (const a of agents) {
+        const px = (a.c - viewC0 + 0.5) * cellW;
+        const py = (a.r - viewR0 + 0.5) * cellH;
+        if (px < -20 || px > cw + 20 || py < -20 || py > ch + 20) continue;
+        drawGTAPerson(px, py, personScale, a, selectedAgent && selectedAgent.id === a.id);
+      }
+
+      // 6. 속마음 말풍선
       const bubbleTargets = selectedAgent ? [selectedAgent] : agents.filter((_, i) => i % 38 === (Math.floor(tick / 180) % 38)).slice(0, 2);
-      ctx.font = '11px "Noto Sans KR", sans-serif';
+      ctx.font = '12px "Noto Sans KR", sans-serif';
       for (const b of bubbleTargets) {
         const bx = (b.c - viewC0 + 0.5) * cellW;
-        const by = (b.r - viewR0 + 0.5) * cellH - 14;
-        if (bx < 40 || bx > cw - 40 || by < 20 || by > ch - 10) continue;
-        const label = `💭 ${b.name}: ${b.thought.slice(0, 18)}${b.thought.length > 18 ? '…' : ''}`;
-        const tw = ctx.measureText(label).width + 14;
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+        const by = (b.r - viewR0 + 0.5) * cellH - 18 * personScale;
+        if (bx < 40 || bx > cw - 40 || by < 24 || by > ch - 10) continue;
+        const label = `💭 ${b.name}: ${b.thought.slice(0, 20)}${b.thought.length > 20 ? '…' : ''}`;
+        const tw = ctx.measureText(label).width + 16;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.90)';
         ctx.beginPath();
-        ctx.roundRect(bx - tw / 2, by - 16, tw, 20, 6);
+        ctx.roundRect(bx - tw / 2, by - 18, tw, 22, 6);
         ctx.fill();
-        ctx.strokeStyle = 'rgba(251, 191, 36, 0.5)';
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.6)';
         ctx.lineWidth = 1;
         ctx.stroke();
         ctx.fillStyle = '#fef3c7';
         ctx.textAlign = 'center';
-        ctx.fillText(label, bx, by - 2);
+        ctx.fillText(label, bx, by - 3);
       }
 
-      // 밤 어두운 대기 필터
       if (isNight) {
         ctx.fillStyle = 'rgba(4, 10, 24, 0.35)';
         ctx.fillRect(0, 0, cw, ch);
@@ -437,19 +613,11 @@
       const rect = canvas.getBoundingClientRect();
       const x = (e.clientX - rect.left) * (canvas.width / rect.width);
       const y = (e.clientY - rect.top) * (canvas.height / rect.height);
-
-      const H = world.meta.height, W = world.meta.width;
-      let viewR0 = 0, viewC0 = 0, viewRows = H, viewCols = W;
-      if (zoomMode === 'origin') {
-        const [or, oc] = world.meta.origin;
-        viewRows = 16; viewCols = 32;
-        viewR0 = Math.max(0, Math.min(H - viewRows, or - Math.floor(viewRows / 2)));
-        viewC0 = Math.max(0, Math.min(W - viewCols, oc - Math.floor(viewCols / 2)));
-      }
+      const { viewR0, viewC0, viewRows, viewCols } = getCamera();
       const cellW = canvas.width / viewCols;
       const cellH = canvas.height / viewRows;
 
-      let best = null, bestDist = 25;
+      let best = null, bestDist = 30;
       for (const a of agents) {
         const px = (a.c - viewC0 + 0.5) * cellW;
         const py = (a.r - viewR0 + 0.5) * cellH;
@@ -458,9 +626,13 @@
       }
       if (best) {
         selectedAgent = best;
+        zoomMode = 'follow';
+        updateFollowBtn();
         showPersonCard(best);
       } else {
         selectedAgent = null;
+        if (zoomMode === 'follow') zoomMode = 'origin';
+        updateFollowBtn();
         document.getElementById('personCard').style.display = 'none';
       }
     });
@@ -469,8 +641,15 @@
       animRunning = !animRunning;
       e.target.textContent = animRunning ? '⏸ 세상 일시정지' : '▶ 세상 재생';
     });
-    document.getElementById('zoomOrigin').addEventListener('click', () => { zoomMode = 'origin'; drawWorld(); });
-    document.getElementById('zoomWorld').addEventListener('click', () => { zoomMode = 'world'; drawWorld(); });
+    document.getElementById('zoomOrigin').addEventListener('click', () => { zoomMode = 'origin'; updateFollowBtn(); drawWorld(); });
+    document.getElementById('zoomWorld').addEventListener('click', () => { zoomMode = 'world'; updateFollowBtn(); drawWorld(); });
+    document.getElementById('unfollowBtn').addEventListener('click', () => {
+      selectedAgent = null;
+      zoomMode = 'origin';
+      updateFollowBtn();
+      document.getElementById('personCard').style.display = 'none';
+      drawWorld();
+    });
 
     init();
   </script>
