@@ -699,7 +699,7 @@
         return g;
       }
 
-      // 땅 위 야생 풀포기 2,400개 (InstancedMesh로 산속·언덕 빽빽하게)
+      // 땅 위 야생 풀포기 900개 (InstancedMesh로 가볍고 빽빽하게)
       const grassBladeMat = new THREE.MeshStandardMaterial({
         map: grassBladeTex,
         alphaTest: 0.35,
@@ -707,11 +707,11 @@
         roughness: 0.88
       });
       const grassTuftGeo = new THREE.PlaneGeometry(0.95, 0.72);
-      const GRASS_COUNT = 2400;
+      const GRASS_COUNT = 900;
       const grassInst = new THREE.InstancedMesh(grassTuftGeo, grassBladeMat, GRASS_COUNT);
       const dummy = new THREE.Object3D();
       let gIdx = 0;
-      for (let g = 0; g < 3600 && gIdx < GRASS_COUNT; g++) {
+      for (let g = 0; g < 1400 && gIdx < GRASS_COUNT; g++) {
         const ang = Math.random() * Math.PI * 2;
         const dist = 2 + Math.pow(Math.random(), 0.75) * 240;
         const gx = originW.x + Math.cos(ang) * dist;
@@ -729,9 +729,9 @@
       grassInst.receiveShadow = true;
       scene.add(grassInst);
 
-      for (let i = 0; i < 650; i++) {
+      for (let i = 0; i < 200; i++) {
         const ang = Math.random() * Math.PI * 2;
-        const dist = 8 + Math.pow(Math.random(), 0.85) * 480;
+        const dist = 8 + Math.pow(Math.random(), 0.85) * 320;
         const wx = originW.x + Math.cos(ang) * dist;
         const wz = originW.z + Math.sin(ang) * dist;
         const wy = getHeightAtWorld(wx, wz);
@@ -848,7 +848,7 @@
       const coralColors = [0xf43f5e, 0xd946ef, 0xfb923c, 0x38bdf8];
       const coralMats = coralColors.map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.75 }));
 
-      for (let f = 0; f < 160; f++) {
+      for (let f = 0; f < 75; f++) {
         const ang = Math.random() * Math.PI * 2;
         const dist = 12 + Math.random() * 320;
         const fx = originW.x + Math.cos(ang) * dist;
