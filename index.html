@@ -178,8 +178,12 @@
         <button class="btn" id="zoomWorld">🌐 지구 전체 보기</button>
         <button class="btn" id="unfollowBtn" style="display:none;background:#b45309;border-color:#fbbf24;">🎯 추적 해제</button>
       </div>
-      <div style="font-size:0.8rem;color:#94a3b8;">
-        현실 시간과 동일한 <b>1일 24시간 · 1년 365일</b> 속도로 기록됩니다
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+        <span style="font-size:0.78rem;color:#94a3b8;margin-right:2px;">✨ 세상 개입:</span>
+        <button class="btn" id="actFood" onclick="setActionMode('food')">🍎 먹이</button>
+        <button class="btn" id="actFire" onclick="setActionMode('fire')">🔥 불씨</button>
+        <button class="btn" id="actRain" onclick="setActionMode('rain')">🌧️ 단비</button>
+        <button class="btn" id="actBolt" onclick="setActionMode('bolt')">⚡ 벼락</button>
       </div>
     </div>
   </div>
@@ -200,6 +204,8 @@
     let world = null;
     let agents = [];
     let props = []; // 나무, 바위 등 자연 오브젝트
+    let effects = []; // 먹이, 불씨, 비, 번개 등 상호작용 이펙트
+    let actionMode = null; // 'food', 'fire', 'rain', 'bolt' or null
     let animRunning = true;
     let zoomMode = 'origin'; // 'origin', 'world', 'follow'
     let selectedAgent = null;
@@ -312,6 +318,42 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
+    window.setActionMode = function(mode) {
+      actionMode = (actionMode === mode) ? null : mode;
+      ['actFood', 'actFire', 'actRain', 'actBolt'].forEach(id => document.getElementById(id).classList.remove('active'));
+      const mapId = { food: 'actFood', fire: 'actFire', rain: 'actRain', bolt: 'actBolt' };
+      if (actionMode) {
+        document.getElementById(mapId[actionMode]).classList.add('active');
+        canvas.style.cursor = 'crosshair';
+      } else {
+        canvas.style.cursor = 'pointer';
+      }
+    };
+
+    window.talkToPerson = function() {
+      if (!selectedAgent) return;
+      const inp = document.getElementById('talkInput');
+      const txt = (inp.value || '').trim();
+      if (!txt) return;
+      inp.value = '';
+      let reply = '';
+      if (txt.includes('배') || txt.includes('먹') || txt.includes('밥')) {
+        reply = `카-루! (${selectedAgent.energy < 50 ? '배가 많이 고파. 열매가 필요해.' : '아까 먹어서 아직 기운이 있어!'})`;
+      } else if (txt.includes('불') || txt.includes('추')) {
+        reply = `하-온~ (붉은 불꽃 곁에 있으면 따뜻하고 맹수가 안 와.)`;
+      } else if (txt.includes('이름') || txt.includes('누구')) {
+        reply = `${selectedAgent.name}! (나는 ${selectedAgent.name}, ${selectedAgent.age}살이야.)`;
+      } else if (txt.includes('어디') || txt.includes('뭐해')) {
+        reply = `우-리... (${selectedAgent.thought})`;
+      } else {
+        reply = `아-루? (${selectedAgent.name}이 고개를 갸웃하며 소리를 낸다: "${selectedAgent.thought}")`;
+      }
+      selectedAgent.shout = reply;
+      selectedAgent.shoutTimer = 240;
+      const box = document.getElementById('talkReply');
+      if (box) box.innerHTML = `<span style="color:#4ade80">🗣️ ${selectedAgent.name}:</span> "${reply}"`;
+    };
+
     function showPersonCard(p) {
       const card = document.getElementById('personCard');
       card.style.display = 'block';
@@ -320,7 +362,12 @@
         <strong>#${p.id} ${p.name}</strong> (${p.age}세)<br>
         <div style="font-size:0.79rem;color:#94a3b8;margin:3px 0 6px;">🧬 텔로미어 ${p.telo}% · ⚡ 체력 ${p.energy}% · 🤝 협동성 ${p.coop}%</div>
         <div style="background:rgba(251,191,36,0.12);border-left:2px solid #fbbf24;padding:5px 8px;margin-bottom:6px;font-size:0.81rem;color:#fef3c7;">💭 "${p.thought}"</div>
-        <div style="border-top:1px solid #334155;padding-top:5px;"><b>오늘 24시간 일상</b>${diaryHtml}</div>
+        <div style="border-top:1px solid #334155;padding-top:5px;margin-bottom:7px;"><b>오늘 24시간 일상</b>${diaryHtml}</div>
+        <div style="display:flex;gap:5px;">
+          <input id="talkInput" type="text" placeholder="원시인에게 말 걸기..." style="flex:1;background:#0b1220;border:1px solid #334155;color:#f8fafc;padding:4px 8px;border-radius:6px;font-size:0.78rem;" onkeydown="if(event.key==='Enter')talkToPerson()" />
+          <button class="btn active" style="padding:4px 9px;font-size:0.76rem;" onclick="talkToPerson()">전송</button>
+        </div>
+        <div id="talkReply" style="margin-top:5px;font-size:0.79rem;color:#e2e8f0;"></div>
       `;
     }
 
@@ -352,11 +399,24 @@
           a.angle = Math.atan2(a.vr, a.vc);
           a.phase += speed * 14;
         }
+        if (a.shoutTimer > 0) a.shoutTimer--;
+        // 가까운 먹이·불씨로 이동 반응
+        for (const ef of effects) {
+          const d = Math.hypot(ef.r - a.r, ef.c - a.c);
+          if (d < 4.5 && (ef.type === 'food' || ef.type === 'fire')) {
+            a.vr += (ef.r - a.r) * 0.002;
+            a.vc += (ef.c - a.c) * 0.002;
+          } else if (d < 3.5 && ef.type === 'bolt') {
+            a.vr -= (ef.r - a.r) * 0.006;
+            a.vc -= (ef.c - a.c) * 0.006;
+          }
+        }
         if (tick % 12 === 0) {
           a.trail.push([a.r, a.c]);
           if (a.trail.length > 28) a.trail.shift();
         }
       }
+      effects = effects.filter(ef => --ef.ttl > 0);
     }
 
     function getCamera() {
@@ -572,6 +632,40 @@
         ctx.setLineDash([]);
       }
 
+      // 4-1. 상호작용 이펙트 그리기 (먹이, 불씨, 비, 벼락)
+      for (const ef of effects) {
+        const ex = (ef.c - viewC0) * cellW;
+        const ey = (ef.r - viewR0) * cellH;
+        if (ef.type === 'food') {
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath();
+          ctx.arc(ex, ey, 6 * objScale, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#22c55e';
+          ctx.fillRect(ex - 1, ey - 8 * objScale, 2, 4);
+        } else if (ef.type === 'fire') {
+          const fg = (16 + Math.sin(tick * 0.3) * 4) * objScale;
+          const grd = ctx.createRadialGradient(ex, ey, 2, ex, ey, fg * 1.6);
+          grd.addColorStop(0, 'rgba(251, 146, 60, 0.9)');
+          grd.addColorStop(1, 'rgba(251, 146, 60, 0)');
+          ctx.fillStyle = grd;
+          ctx.beginPath();
+          ctx.arc(ex, ey, fg * 1.6, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (ef.type === 'rain') {
+          ctx.strokeStyle = 'rgba(125, 211, 252, 0.7)';
+          ctx.lineWidth = 1.5;
+          for (let i = 0; i < 16; i++) {
+            const rx = ex + ((i * 23 + tick * 3) % 80) - 40;
+            const ry = ey + ((i * 17 + tick * 6) % 60) - 30;
+            ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 3, ry + 10); ctx.stroke();
+          }
+        } else if (ef.type === 'bolt' && ef.ttl > 240) {
+          ctx.fillStyle = 'rgba(254, 240, 138, 0.35)';
+          ctx.fillRect(0, 0, cw, ch);
+        }
+      }
+
       // 5. GTA 스타일 사람 렌더링
       const personScale = zoomMode === 'follow' ? 1.45 : (zoomMode === 'origin' ? 0.92 : 0.42);
       for (const a of agents) {
@@ -581,14 +675,22 @@
         drawGTAPerson(px, py, personScale, a, selectedAgent && selectedAgent.id === a.id);
       }
 
-      // 6. 속마음 말풍선
-      const bubbleTargets = selectedAgent ? [selectedAgent] : agents.filter((_, i) => i % 38 === (Math.floor(tick / 180) % 38)).slice(0, 2);
+      // 6. 속마음 & 원시어 말풍선
+      const PRIMITIVE_WORDS = ['카-루! (먹이)', '하-온~ (따뜻)', '우-리! (함께)', '아-루? (저게 뭐지)'];
+      const bubbleTargets = selectedAgent ? [selectedAgent] : agents.filter((_, i) => i % 34 === (Math.floor(tick / 150) % 34)).slice(0, 2);
       ctx.font = '12px "Noto Sans KR", sans-serif';
       for (const b of bubbleTargets) {
         const bx = (b.c - viewC0 + 0.5) * cellW;
         const by = (b.r - viewR0 + 0.5) * cellH - 18 * personScale;
         if (bx < 40 || bx > cw - 40 || by < 24 || by > ch - 10) continue;
-        const label = `💭 ${b.name}: ${b.thought.slice(0, 20)}${b.thought.length > 20 ? '…' : ''}`;
+        let label = '';
+        if (b.shoutTimer > 0 && b.shout) {
+          label = `🗣️ ${b.name}: ${b.shout.slice(0, 24)}${b.shout.length > 24 ? '…' : ''}`;
+        } else if (!selectedAgent && (tick % 300 > 150)) {
+          label = `🗣️ ${b.name}: "${PRIMITIVE_WORDS[b.id % PRIMITIVE_WORDS.length]}"`;
+        } else {
+          label = `💭 ${b.name}: ${b.thought.slice(0, 20)}${b.thought.length > 20 ? '…' : ''}`;
+        }
         const tw = ctx.measureText(label).width + 16;
         ctx.fillStyle = 'rgba(15, 23, 42, 0.90)';
         ctx.beginPath();
@@ -616,6 +718,27 @@
       const { viewR0, viewC0, viewRows, viewCols } = getCamera();
       const cellW = canvas.width / viewCols;
       const cellH = canvas.height / viewRows;
+
+      // 개입 모드가 켜져 있으면 지도에 먹이/불씨/비/벼락 투하!
+      if (actionMode) {
+        const gr = viewR0 + y / cellH;
+        const gc = viewC0 + x / cellW;
+        effects.push({ type: actionMode, r: gr, c: gc, ttl: 260 });
+        const shouts = {
+          food: '카-루!! (하늘에서 열매가!)',
+          fire: '하-온!! (따뜻한 불씨다!)',
+          rain: '슈-아~ (시원한 비가 와!)',
+          bolt: '우-아!! (벼락이다, 피해!)'
+        };
+        for (const a of agents) {
+          if (Math.hypot(a.r - gr, a.c - gc) < 4.5) {
+            a.shout = shouts[actionMode];
+            a.shoutTimer = 200;
+            if (actionMode === 'food') a.energy = Math.min(100, a.energy + 15);
+          }
+        }
+        return;
+      }
 
       let best = null, bestDist = 30;
       for (const a of agents) {
