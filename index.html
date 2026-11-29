@@ -311,7 +311,14 @@
       const [or, oc] = world.meta.origin;
       const distOrigin = Math.hypot(gx - oc, gz - or);
       const mountainBoost = Math.min(1.0, Math.max(0.06, (distOrigin - 0.8) * 0.32));
-      return (baseElev - 0.05) * 22.0 + ridge * mountainBoost + detail;
+      let h = (baseElev - 0.05) * 22.0 + ridge * mountainBoost + detail;
+      // 산맥 사이를 따라 흐르는 자연 V자 계곡(시냇물 골짜기)
+      const valleyLine = Math.abs((gx - oc - 0.35) - Math.sin((gz - or) * 1.4) * 0.25);
+      if (valleyLine < 0.38 && gz < or + 1.2) {
+        const carve = Math.cos((valleyLine / 0.38) * (Math.PI / 2)) * 4.5;
+        h -= carve;
+      }
+      return h;
     }
 
     function gridToWorld(gx, gz) {
@@ -903,6 +910,36 @@
       fireGroup.position.set(fireX, fireY, fireZ);
       scene.add(fireGroup);
       obstacles.push({ x: fireX, z: fireZ, r: 1.1 });
+
+      // 산기슭 바위 동굴 (암벽 아치 + 어두운 동굴 내부 쉼터)
+      const caveX = originW.x + 22, caveZ = originW.z - 18;
+      const caveY = getHeightAtWorld(caveX, caveZ);
+      const caveGroup = new THREE.Group();
+      const darkStoneMat = new THREE.MeshStandardMaterial({ color: 0x1e1d1b, roughness: 0.98 });
+      const archRocks = [
+        [-2.8, 1.8, 0, 2.4, 2.2, 3.2],
+        [2.8, 1.8, 0, 2.4, 2.2, 3.2],
+        [0, 3.8, -0.4, 3.8, 1.8, 3.5],
+        [-1.6, 3.1, -0.2, 2.0, 1.6, 3.0],
+        [1.6, 3.1, -0.2, 2.0, 1.6, 3.0],
+        [0, 2.2, -3.4, 3.8, 2.8, 1.8]
+      ];
+      archRocks.forEach(([rx, ry, rz, sx, sy, sz]) => {
+        const rm = new THREE.Mesh(new THREE.DodecahedronGeometry(1.0, 1), rockMat);
+        rm.position.set(rx, ry, rz);
+        rm.scale.set(sx, sy, sz);
+        rm.castShadow = true; rm.receiveShadow = true;
+        caveGroup.add(rm);
+      });
+      const caveVoid = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 2.0, 4.2, 12), darkStoneMat);
+      caveVoid.rotation.x = Math.PI / 2;
+      caveVoid.position.set(0, 1.5, -1.5);
+      caveGroup.add(caveVoid);
+      caveGroup.position.set(caveX, caveY - 0.3, caveZ);
+      caveGroup.rotation.y = -0.6;
+      scene.add(caveGroup);
+      obstacles.push({ x: caveX - 2.4, z: caveZ, r: 1.8 });
+      obstacles.push({ x: caveX + 2.4, z: caveZ, r: 1.8 });
 
       for (let f = 0; f < 14; f++) {
         const fm = new THREE.Mesh(
