@@ -1298,7 +1298,7 @@
         a.hunger = Math.min(100, (a.hunger || 30) + 0.012);
         const partner = agents.find(p => p.id !== a.id);
         const pDist = partner ? Math.hypot(partner.x - a.x, partner.z - a.z) : 0;
-        const predator = wildlife.find(w => (w.kind === 'tiger' || w.kind === 'snake') && Math.hypot(w.mesh.position.x - a.x, w.mesh.position.z - a.z) < 12);
+        const predator = wildlife.find(w => (w.kind === 'tiger' || w.kind === 'snake') && Math.hypot(w.x - a.x, w.z - a.z) < 12);
 
         // 자유의지 + 감정에 따른 스스로 판단
         if (!a.stateTimer || a.stateTimer <= 0 || predator) {
@@ -1309,12 +1309,12 @@
             a.mood = '😨 경계';
             a.intent = '위험한 짐승을 피해 물러나는 중';
             a.thought = '큰 이빨... 무섭다. 피한다.';
-            const awayAng = Math.atan2(a.x - predator.mesh.position.x, a.z - predator.mesh.position.z);
+            const awayAng = Math.atan2(a.x - predator.x, a.z - predator.z);
             a.vx = Math.sin(awayAng) * 0.065;
             a.vz = Math.cos(awayAng) * 0.065;
             a.stateTimer = 110;
           } else if (a.hunger > 55) {
-            const prey = wildlife.find(w => (w.kind === 'deer' || w.kind === 'rabbit' || w.kind === 'sheep') && Math.hypot(w.mesh.position.x - a.x, w.mesh.position.z - a.z) < 55);
+            const prey = wildlife.find(w => (w.kind === 'deer' || w.kind === 'rabbit' || w.kind === 'sheep') && Math.hypot(w.x - a.x, w.z - a.z) < 55);
             if (prey) {
               a.huntTarget = prey;
               a.mood = '🔥 사냥 본능';
@@ -1370,8 +1370,8 @@
 
         // 사냥 추적 중이면 실시간 추격 & 포획 판정
         if (a.huntTarget) {
-          const tx = a.huntTarget.mesh.position.x;
-          const tz = a.huntTarget.mesh.position.z;
+          const tx = a.huntTarget.x;
+          const tz = a.huntTarget.z;
           const hDist = Math.hypot(tx - a.x, tz - a.z);
           const hAng = Math.atan2(tx - a.x, tz - a.z);
           a.vx = Math.sin(hAng) * 0.068;
@@ -1385,8 +1385,11 @@
             a.thought = '잡았다! 고기. 배부르다.';
             a.shout = a.sex === 'M' ? '카-루! (잡았다! 고기!)' : '하-온! (먹이!)';
             a.shoutTimer = 180;
-            a.huntTarget.cx += (Math.random() - 0.5) * 80;
-            a.huntTarget.cz += (Math.random() - 0.5) * 80;
+            a.huntTarget.x += (Math.random() - 0.5) * 60;
+            a.huntTarget.z += (Math.random() - 0.5) * 60;
+            if (getHeightAtWorld(a.huntTarget.x, a.huntTarget.z) < 0.8) {
+              a.huntTarget.x = a.x + 25; a.huntTarget.z = a.z + 25;
+            }
             a.huntTarget = null;
             a.stateTimer = 90;
           }
@@ -1621,18 +1624,24 @@
           waterMesh.material.bumpMap.offset.y += 0.0005;
         }
 
-        // 물고기 떼 유영
+        // 물고기 떼 유영 (육지/해저 지형 관통 방지)
         for (const f of fishes) {
           f.ang += f.spd;
           const fx = f.cx + Math.cos(f.ang) * f.rad;
           const fz = f.cz + Math.sin(f.ang) * f.rad;
-          f.mesh.position.x = fx;
-          f.mesh.position.z = fz;
+          const bedY = getHeightAtWorld(fx, fz);
+          if (bedY < -0.6) {
+            f.mesh.position.x = fx;
+            f.mesh.position.z = fz;
+            f.mesh.position.y = Math.max(bedY + 0.45, Math.min(-0.35, f.mesh.position.y));
+          } else {
+            f.spd *= -1;
+          }
           f.mesh.rotation.y = -f.ang;
           f.tail.rotation.y = Math.sin(tick * 0.25 + f.ang) * 0.45;
         }
 
-        // 호랑이·사슴 산짐승 자유 배회
+        // 호랑이·사슴 산짐승 자유 배회 (지형·바다·나무·바위 관통 방지)
         for (const w of wildlife) {
           if (w.timer <= 0) {
             w.timer = 120 + Math.floor(Math.random() * 200);
@@ -1645,10 +1654,17 @@
             }
           }
           w.timer--;
+          const curH = getHeightAtWorld(w.x, w.z);
           const nx = w.x + w.vx, nz = w.z + w.vz;
           const nh = getHeightAtWorld(nx, nz);
-          if (nh > 0.5) { w.x = nx; w.z = nz; }
-          else { w.vx *= -1; w.vz *= -1; }
+          let blocked = nh <= 0.6 || Math.abs(nh - curH) > 0.65;
+          if (!blocked) {
+            for (const ob of obstacles) {
+              if (Math.hypot(nx - ob.x, nz - ob.z) < ob.r + 0.55) { blocked = true; break; }
+            }
+          }
+          if (!blocked) { w.x = nx; w.z = nz; }
+          else { w.vx *= -1; w.vz *= -1; w.angle += 1.6; }
           w.mesh.root.position.set(w.x, getHeightAtWorld(w.x, w.z), w.z);
           const wspd = Math.hypot(w.vx, w.vz);
           if (wspd > 0.005) {
