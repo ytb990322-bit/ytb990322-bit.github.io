@@ -689,7 +689,18 @@
 
     function updateHUD() {
       document.getElementById('clockChip').textContent = `📅 ${simYear}년차 (${simYear >= 12000 ? '2026년 현대' : simYear >= 3000 ? '도시 문명' : simYear >= 500 ? '농경·청동' : simYear >= 100 ? '정착 촌락' : '원시 수렵'})`;
-      document.getElementById('popChip').textContent = `👥 생존 인류 ${agents.filter(x => x.energy > 0).length}명 (총 ${agents.length}명)`;
+      const aliveCnt = agents.filter(x => x.energy > 0).length;
+      document.getElementById('popChip').textContent = `👥 생존 인류 ${aliveCnt}명 (총 ${agents.length}명)`;
+      if (aliveCnt === 0 && !window._ended) {
+        window._ended = true;
+        running = false;
+        document.getElementById('hudOverlay').textContent = '💀 인류 멸종 — 아란과 리나의 계보가 끊어졌습니다.';
+        document.getElementById('hudOverlay').style.background = 'rgba(127, 29, 29, 0.9)';
+      } else if (simYear >= 12026 && aliveCnt > 0 && !window._ended) {
+        window._ended = true;
+        document.getElementById('hudOverlay').textContent = `🏆 승리! 2026년 현대 문명 달성 (생존 자손 ${aliveCnt}명)`;
+        document.getElementById('hudOverlay').style.background = 'rgba(6, 78, 59, 0.92)';
+      }
       const a = agents.find(p => p.id === focusedId) || agents[0];
       if (!a) return;
       document.getElementById('hudOverlay').textContent = followMode
