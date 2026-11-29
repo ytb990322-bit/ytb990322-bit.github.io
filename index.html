@@ -471,6 +471,34 @@
       }
       const leafClusterTex = makeLeafClusterTex();
 
+      // 땅에 돋아나는 야생 풀포기 알파 텍스처
+      function makeGrassBladeTex() {
+        const cv = document.createElement('canvas');
+        cv.width = 256; cv.height = 256;
+        const c2 = cv.getContext('2d');
+        c2.clearRect(0, 0, 256, 256);
+        for (let i = 0; i < 28; i++) {
+          const bx = 48 + Math.random() * 160;
+          const h = 110 + Math.random() * 125;
+          const lean = (Math.random() - 0.5) * 75;
+          const w = 5 + Math.random() * 6;
+          const g = 65 + Math.floor(Math.random() * 55);
+          const r = 38 + Math.floor(Math.random() * 35);
+          const b = 22 + Math.floor(Math.random() * 18);
+          c2.fillStyle = `rgba(${r},${g},${b},0.94)`;
+          c2.beginPath();
+          c2.moveTo(bx - w, 256);
+          c2.quadraticCurveTo(bx + lean * 0.4, 256 - h * 0.6, bx + lean, 256 - h);
+          c2.quadraticCurveTo(bx + lean * 0.4 + w, 256 - h * 0.6, bx + w, 256);
+          c2.closePath();
+          c2.fill();
+        }
+        const t = new THREE.CanvasTexture(cv);
+        t.colorSpace = THREE.SRGBColorSpace;
+        return t;
+      }
+      const grassBladeTex = makeGrassBladeTex();
+
       scene = new THREE.Scene();
       const fogColor = isNight ? 0x060d1c : (isSunset ? 0xc47e62 : 0xa5bed0);
       if (!isNight) {
@@ -621,16 +649,17 @@
       const waterGeo = new THREE.PlaneGeometry(sizeX * 3.2, sizeZ * 3.2, 96, 64);
       waterGeo.rotateX(-Math.PI / 2);
       const waterMat = new THREE.MeshPhysicalMaterial({
-        color: isNight ? 0x071a2d : 0x0c4a5e,
+        color: isNight ? 0x071a2d : 0x0b5269,
         bumpMap: waterBumpTex,
-        bumpScale: 0.32,
-        roughness: 0.07,
-        metalness: 0.25,
+        bumpScale: 0.34,
+        roughness: 0.06,
+        metalness: 0.20,
         envMapIntensity: 1.5,
         clearcoat: 1.0,
         clearcoatRoughness: 0.08,
+        side: THREE.DoubleSide,
         transparent: true,
-        opacity: 0.90
+        opacity: 0.72
       });
       waterMesh = new THREE.Mesh(waterGeo, waterMat);
       waterMesh.position.y = WATER_LEVEL;
@@ -653,69 +682,115 @@
         roughness: 0.88
       });
 
-      for (let i = 0; i < 320; i++) {
+      // 거친 산악 암석 텍스처 + 어두운 이끼 바위 재질
+      rockMat.color.setHex(0x4b4843);
+      rockMat.roughness = 0.96;
+
+      // 울퉁불퉁하게 깎인 실제 바위 지오메트리
+      function makeJaggedRockGeo(radius) {
+        const g = new THREE.DodecahedronGeometry(radius, 1);
+        const pos = g.attributes.position;
+        for (let k = 0; k < pos.count; k++) {
+          const vx = pos.getX(k), vy = pos.getY(k), vz = pos.getZ(k);
+          const n = 0.75 + hash2(vx * 3.1 + vy * 1.7, vz * 2.9) * 0.45;
+          pos.setXYZ(k, vx * n, vy * n * 0.78, vz * n);
+        }
+        g.computeVertexNormals();
+        return g;
+      }
+
+      // 땅 위 야생 풀포기 2,400개 (InstancedMesh로 산속·언덕 빽빽하게)
+      const grassBladeMat = new THREE.MeshStandardMaterial({
+        map: grassBladeTex,
+        alphaTest: 0.35,
+        side: THREE.DoubleSide,
+        roughness: 0.88
+      });
+      const grassTuftGeo = new THREE.PlaneGeometry(0.95, 0.72);
+      const GRASS_COUNT = 2400;
+      const grassInst = new THREE.InstancedMesh(grassTuftGeo, grassBladeMat, GRASS_COUNT);
+      const dummy = new THREE.Object3D();
+      let gIdx = 0;
+      for (let g = 0; g < 3600 && gIdx < GRASS_COUNT; g++) {
         const ang = Math.random() * Math.PI * 2;
-        const dist = 10 + Math.random() * 480;
+        const dist = 2 + Math.pow(Math.random(), 0.75) * 240;
+        const gx = originW.x + Math.cos(ang) * dist;
+        const gz = originW.z + Math.sin(ang) * dist;
+        const gy = getHeightAtWorld(gx, gz);
+        if (gy < 1.3 || gy > 28.0) continue;
+        const sc = 0.7 + Math.random() * 1.1;
+        dummy.position.set(gx, gy + 0.30 * sc, gz);
+        dummy.rotation.set(0, Math.random() * Math.PI, (Math.random() - 0.5) * 0.15);
+        dummy.scale.set(sc, sc, sc);
+        dummy.updateMatrix();
+        grassInst.setMatrixAt(gIdx++, dummy.matrix);
+      }
+      grassInst.count = gIdx;
+      grassInst.receiveShadow = true;
+      scene.add(grassInst);
+
+      for (let i = 0; i < 650; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const dist = 8 + Math.pow(Math.random(), 0.85) * 480;
         const wx = originW.x + Math.cos(ang) * dist;
         const wz = originW.z + Math.sin(ang) * dist;
         const wy = getHeightAtWorld(wx, wz);
-        if (wy < 1.2 || wy > 32.0) continue;
+        if (wy < 1.2 || wy > 36.0) continue;
 
-        if (i % 6 === 0) {
-          const rSize = 1.2 + Math.random() * 1.8;
-          const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(rSize, 1), rockMat);
-          rock.position.set(wx, wy + rSize * 0.35, wz);
-          rock.scale.set(1.3, 0.65, 1.0);
-          rock.rotation.set(Math.random(), Math.random(), 0);
+        if (i % 7 === 0) {
+          const rSize = 1.0 + Math.random() * 2.0;
+          const rock = new THREE.Mesh(makeJaggedRockGeo(rSize), rockMat);
+          rock.position.set(wx, wy + rSize * 0.25, wz);
+          rock.rotation.set(Math.random() * 0.4, Math.random() * Math.PI, Math.random() * 0.4);
           rock.castShadow = true; rock.receiveShadow = true;
           scene.add(rock);
-          obstacles.push({ x: wx, z: wz, r: rSize * 1.15 });
-        } else if (i % 4 === 0) {
-          // 자연 풀·덤불 (교차 나뭇잎 카드)
+          obstacles.push({ x: wx, z: wz, r: rSize * 1.1 });
+        } else if (i % 3 === 0) {
+          // 자연 풀·관목 (다층 교차)
           const bush = new THREE.Group();
-          for (let b = 0; b < 3; b++) {
-            const bm = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.2), bushMat);
-            bm.position.set(0, 0.55, 0);
-            bm.rotation.y = (b * Math.PI) / 3;
+          for (let b = 0; b < 4; b++) {
+            const bm = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.3), bushMat);
+            bm.position.set((Math.random() - 0.5) * 0.4, 0.55, (Math.random() - 0.5) * 0.4);
+            bm.rotation.y = (b * Math.PI) / 4;
             bm.castShadow = true;
             bush.add(bm);
           }
-          bush.position.set(wx, wy - 0.05, wz);
+          bush.position.set(wx, wy - 0.08, wz);
           scene.add(bush);
           windTargets.push({ mesh: bush, phase: i * 0.4, amp: 0.045 });
-          obstacles.push({ x: wx, z: wz, r: 0.9 });
+          obstacles.push({ x: wx, z: wz, r: 0.85 });
         } else {
-          // 현실 비율 거목 (굵은 둥치 + 뻗은 가지 + 잎 틈새로 하늘이 비치는 수관)
+          // 현실 산속 거목 (굵은 뿌리·둥치 + 다중 뻗은 가지 + 풍성한 다층 수관)
           const tree = new THREE.Group();
-          const hScale = 2.3 + Math.random() * 1.4;
-          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.38, 3.0 * hScale, 9), trunkMat);
+          const hScale = 2.2 + Math.random() * 1.6;
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.44, 3.1 * hScale, 9), trunkMat);
           trunk.position.y = 1.5 * hScale;
-          trunk.rotation.z = (Math.random() - 0.5) * 0.08;
+          trunk.rotation.z = (Math.random() - 0.5) * 0.09;
           trunk.castShadow = true;
           tree.add(trunk);
 
-          // 뻗은 나뭇가지 3개
-          for (let br = 0; br < 3; br++) {
-            const bMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.12, 1.4 * hScale, 6), trunkMat);
-            bMesh.position.set(0, 2.4 * hScale, 0);
-            bMesh.rotation.z = 0.65;
-            bMesh.rotation.y = br * 2.1;
+          for (let br = 0; br < 4; br++) {
+            const bMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.14, 1.5 * hScale, 6), trunkMat);
+            bMesh.position.set(0, (2.1 + (br % 2) * 0.45) * hScale, 0);
+            bMesh.rotation.z = 0.58 + Math.random() * 0.25;
+            bMesh.rotation.y = br * 1.57 + Math.random() * 0.4;
             tree.add(bMesh);
           }
 
-          // 잎 틈새가 보이는 교차 잎사귀 다발
           const leafSlots = [
-            [0, 3.3, 0, 3.4],
-            [-0.8, 2.9, 0.5, 2.6],
-            [0.85, 3.0, -0.45, 2.7],
-            [0.1, 3.9, 0.15, 2.8]
+            [0, 3.2, 0, 3.6],
+            [-0.85, 2.8, 0.55, 2.9],
+            [0.9, 2.9, -0.5, 3.0],
+            [-0.4, 3.6, -0.7, 2.8],
+            [0.5, 3.7, 0.65, 2.8],
+            [0, 4.1, 0, 2.6]
           ];
           leafSlots.forEach(([ox, oy, oz, sz]) => {
             for (let k = 0; k < 2; k++) {
-              const card = new THREE.Mesh(new THREE.PlaneGeometry(sz * hScale, sz * hScale * 0.85), leafMat);
+              const card = new THREE.Mesh(new THREE.PlaneGeometry(sz * hScale, sz * hScale * 0.88), leafMat);
               card.position.set(ox * hScale, oy * hScale, oz * hScale);
-              card.rotation.y = k * (Math.PI / 2) + Math.random() * 0.6;
-              card.rotation.x = (Math.random() - 0.5) * 0.35;
+              card.rotation.y = k * (Math.PI / 2) + Math.random() * 0.7;
+              card.rotation.x = (Math.random() - 0.5) * 0.45;
               card.castShadow = true;
               tree.add(card);
             }
@@ -761,26 +836,48 @@
         }
       }
 
-      // 얕은 바다 물속을 헤엄치는 물고기 떼
-      const fishMat1 = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.25, metalness: 0.55 });
-      const fishMat2 = new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.35, metalness: 0.2 });
-      for (let f = 0; f < 36; f++) {
+      // 바닷속 생태계: 물고기 떼 160마리 + 해저 해초 숲 + 산호초
+      const fishMat1 = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.22, metalness: 0.6 });
+      const fishMat2 = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.32, metalness: 0.2 });
+      const fishMat3 = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.32, metalness: 0.25 });
+      const seaweedMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.85, side: THREE.DoubleSide });
+      const coralColors = [0xf43f5e, 0xd946ef, 0xfb923c, 0x38bdf8];
+      const coralMats = coralColors.map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.75 }));
+
+      for (let f = 0; f < 160; f++) {
         const ang = Math.random() * Math.PI * 2;
-        const dist = 25 + Math.random() * 240;
+        const dist = 12 + Math.random() * 320;
         const fx = originW.x + Math.cos(ang) * dist;
         const fz = originW.z + Math.sin(ang) * dist;
-        if (getHeightAtWorld(fx, fz) < -0.5) {
+        const bedY = getHeightAtWorld(fx, fz);
+        if (bedY < -0.4) {
           const fg = new THREE.Group();
-          const fMat = f % 4 === 0 ? fishMat2 : fishMat1;
-          const body = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), fMat);
-          body.scale.set(0.55, 0.75, 1.9);
-          const tail = new THREE.Mesh(new THREE.ConeGeometry(0.10, 0.18, 4), fMat);
+          const fMat = f % 5 === 0 ? fishMat2 : (f % 7 === 0 ? fishMat3 : fishMat1);
+          const scale = f % 9 === 0 ? 1.85 : (0.85 + Math.random() * 0.6);
+          const body = new THREE.Mesh(new THREE.SphereGeometry(0.16 * scale, 10, 8), fMat);
+          body.scale.set(0.55, 0.75, 2.0);
+          const tail = new THREE.Mesh(new THREE.ConeGeometry(0.11 * scale, 0.22 * scale, 4), fMat);
           tail.rotation.x = Math.PI / 2;
-          tail.position.z = -0.30;
+          tail.position.z = -0.28 * scale;
           fg.add(body, tail);
-          fg.position.set(fx, -0.35 - Math.random() * 0.4, fz);
+          const swimDepth = Math.max(bedY + 0.4, -0.35 - Math.random() * Math.max(0.5, -bedY - 0.8));
+          fg.position.set(fx, swimDepth, fz);
           scene.add(fg);
-          fishes.push({ mesh: fg, tail, cx: fx, cz: fz, rad: 3 + Math.random() * 6, ang: Math.random() * 6.28, spd: 0.015 + Math.random() * 0.02 });
+          fishes.push({ mesh: fg, tail, cx: fx, cz: fz, rad: 3 + Math.random() * 9, ang: Math.random() * 6.28, spd: 0.014 + Math.random() * 0.018 });
+
+          if (f % 2 === 0) {
+            const sw = new THREE.Mesh(new THREE.PlaneGeometry(0.35, 1.4 + Math.random() * 1.6), seaweedMat);
+            sw.position.set(fx + (Math.random() - 0.5) * 3, bedY + 0.7, fz + (Math.random() - 0.5) * 3);
+            sw.rotation.y = Math.random() * Math.PI;
+            scene.add(sw);
+            windTargets.push({ mesh: sw, phase: Math.random() * 6.28, amp: 0.14 });
+          }
+          if (f % 3 === 0) {
+            const cMesh = new THREE.Mesh(new THREE.DodecahedronGeometry(0.3 + Math.random() * 0.45, 0), coralMats[f % coralMats.length]);
+            cMesh.scale.set(1.2, 0.7 + Math.random() * 0.8, 1.2);
+            cMesh.position.set(fx + (Math.random() - 0.5) * 4, bedY + 0.18, fz + (Math.random() - 0.5) * 4);
+            scene.add(cMesh);
+          }
         }
       }
 
@@ -1315,9 +1412,9 @@
         if (moveKeys.left) { freeCam.x += Math.cos(yaw) * speed; freeCam.z -= Math.sin(yaw) * speed; }
         if (moveKeys.right) { freeCam.x -= Math.cos(yaw) * speed; freeCam.z += Math.sin(yaw) * speed; }
         if (moveKeys.up) freeCam.flyOffset = Math.min(180, freeCam.flyOffset + 0.6);
-        if (moveKeys.down) freeCam.flyOffset = Math.max(1.7, freeCam.flyOffset - 0.6);
+        if (moveKeys.down) freeCam.flyOffset = Math.max(0.8, freeCam.flyOffset - 0.6);
 
-        const groundY = Math.max(0.2, getHeightAtWorld(freeCam.x, freeCam.z));
+        const groundY = getHeightAtWorld(freeCam.x, freeCam.z);
         const camY = groundY + freeCam.flyOffset;
         camera.position.set(freeCam.x, camY, freeCam.z);
         camera.lookAt(
@@ -1330,6 +1427,19 @@
         const ow = gridToWorld(oc, or);
         camera.position.set(ow.x + Math.sin(lookYawOffset) * 75, 48 + lookPitch * 25, ow.z + Math.cos(lookYawOffset) * 75);
         camera.lookAt(ow.x, 2, ow.z);
+      }
+
+      // 수면 아래(바닷속) 잠수 시 푸른 수중 시야 안개 자동 전환
+      const isUnderwater = camera.position.y < WATER_LEVEL - 0.05;
+      if (isUnderwater) {
+        scene.fog.color.setHex(0x08425e);
+        scene.fog.density = 0.022;
+      } else {
+        const hNow = new Date().getHours();
+        const isNightNow = hNow < 6 || hNow >= 20;
+        const isSunsetNow = hNow === 6 || hNow === 18 || hNow === 19;
+        scene.fog.color.setHex(isNightNow ? 0x060d1c : (isSunsetNow ? 0xc47e62 : 0xa5bed0));
+        scene.fog.density = 0.00135;
       }
 
       const sub = document.getElementById('subtitleHud');
