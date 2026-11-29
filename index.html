@@ -1156,8 +1156,8 @@
         for (let c = 0; c < count; c++) {
           let ax, az;
           if (c % 2 === 0) {
-            const minD = (kind === 'tiger' || kind === 'ox') ? 32 : 8;
-            const maxD = (kind === 'tiger' || kind === 'horse') ? 95 : 65;
+            const minD = (kind === 'tiger' || kind === 'ox') ? 18 : 8;
+            const maxD = (kind === 'tiger' || kind === 'horse') ? 65 : 55;
             const ang = Math.random() * Math.PI * 2;
             const dist = minD + Math.random() * (maxD - minD);
             ax = originW.x + Math.cos(ang) * dist;
@@ -1169,9 +1169,11 @@
           if (getHeightAtWorld(ax, az) > 0.7) {
             const anim = buildAnimal(kind);
             scene.add(anim.root);
+            const isPred = kind === 'tiger' || kind === 'snake';
             wildlife.push({
               kind, x: ax, z: az, vx: 0, vz: 0, angle: Math.random() * 6.28,
-              phase: Math.random() * 10, timer: 0, mesh: anim
+              phase: Math.random() * 10, timer: 0, mesh: anim,
+              hp: isPred ? 100 : 40, dead: false, attackCd: 0
             });
           }
         }
@@ -1568,6 +1570,55 @@
           a.thought = '열매. 달다. 배고픔 덜하다.';
         }
 
+        // 사망 상태면 쓰러진 채 유지
+        if ((a.energy || 0) <= 0) {
+          a.vx = 0; a.vz = 0;
+          a.mood = '💀 사망';
+          a.intent = '야생의 습격으로 쓰러짐';
+          a.mesh.root.rotation.z = Math.PI / 2;
+          continue;
+        }
+
+        // 맹수(호랑이·뱀) 감지 시 인류의 자체 대비·창 반격 또는 도피
+        const threat = wildlife.find(w => !w.dead && (w.kind === 'tiger' || w.kind === 'snake') && Math.hypot(w.x - a.x, w.z - a.z) < 16);
+        if (threat) {
+          const tDist = Math.hypot(threat.x - a.x, threat.z - a.z);
+          const tAng = Math.atan2(threat.x - a.x, threat.z - a.z);
+          if ((a.energy || 95) > 45) {
+            // 창을 쥐고 맞서 대치·반격
+            a.mood = '⚔️ 맹수 대비';
+            a.intent = `${threat.kind === 'tiger' ? '호랑이' : '독사'} 경계·창 방어 중`;
+            a.thought = '큰 이빨... 창을 꽉 쥐자!';
+            if (tDist > 2.5) {
+              a.vx = Math.sin(tAng) * 0.036;
+              a.vz = Math.cos(tAng) * 0.036;
+            } else {
+              a.vx = -Math.sin(tAng) * 0.018;
+              a.vz = -Math.cos(tAng) * 0.018;
+              if (tick % 45 === 0) {
+                threat.hp -= (a.sex === 'M' ? 28 : 20);
+                a.shout = '우-아!! (창으로 찔렀다!)';
+                a.shoutTimer = 110;
+                if (threat.hp <= 0) {
+                  threat.dead = true;
+                  threat.mesh.root.rotation.z = Math.PI / 2;
+                  a.mood = '🛡️ 맹수 처치!';
+                  a.thought = '해냈다... 살아남았어.';
+                  a.shout = '카-루!! (맹수를 물리쳤어!)';
+                  a.shoutTimer = 160;
+                }
+              }
+            }
+          } else {
+            // 체력이 낮으면 전속력으로 도망쳐 살아남으려 함
+            a.mood = '🏃 긴급 도피';
+            a.intent = '부상 상태에서 안전한 곳으로 도주';
+            a.thought = '위험해... 피가 난다. 도망가야 해!';
+            a.vx = -Math.sin(tAng) * 0.072;
+            a.vz = -Math.cos(tAng) * 0.072;
+          }
+        }
+
         // 사람끼리 몸 통과 금지 + 가까이 있으면 서로 말 걸며 소통!
         const other = agents.find(o => o.id !== a.id);
         if (other) {
@@ -1824,20 +1875,28 @@
           f.tail.rotation.y = Math.sin(tick * 0.25 + f.ang) * 0.45;
         }
 
-        // 짐승 본능 AI: 맹수는 인류 추적 사냥, 초식동물은 위협 감지 시 도망, 평상시 자유 배회
+        // 짐승 본능 AI: 맹수는 인류를 인식하고 죽이려 추적·공격, 초식동물은 위협 감지 시 도망
         for (const w of wildlife) {
+          if (w.dead) continue;
+          if (w.attackCd > 0) w.attackCd--;
           const isPredator = w.kind === 'tiger' || w.kind === 'snake';
-          const nearHuman = agents.find(ag => Math.hypot(ag.x - w.x, ag.z - w.z) < (isPredator ? 32 : 16));
+          const aliveHumans = agents.filter(ag => (ag.energy || 0) > 0);
+          const nearHuman = aliveHumans.find(ag => Math.hypot(ag.x - w.x, ag.z - w.z) < (isPredator ? 40 : 16));
 
           if (isPredator && nearHuman) {
             const chaseAng = Math.atan2(nearHuman.x - w.x, nearHuman.z - w.z);
-            const chaseSpd = w.kind === 'tiger' ? 0.064 : 0.045;
+            const chaseSpd = w.kind === 'tiger' ? 0.088 : 0.056;
             w.vx = Math.sin(chaseAng) * chaseSpd;
             w.vz = Math.cos(chaseAng) * chaseSpd;
-            if (Math.hypot(nearHuman.x - w.x, nearHuman.z - w.z) < 2.0 && tick % 60 === 0) {
-              nearHuman.energy = Math.max(10, (nearHuman.energy || 95) - 6);
-              nearHuman.mood = '😨 습격·경계';
-              nearHuman.thought = '물렸다! 아프다! 도망간다!';
+            const dHum = Math.hypot(nearHuman.x - w.x, nearHuman.z - w.z);
+            if (dHum < 2.25 && w.attackCd <= 0) {
+              w.attackCd = 55;
+              const dmg = w.kind === 'tiger' ? 24 : 15;
+              nearHuman.energy = Math.max(0, (nearHuman.energy || 95) - dmg);
+              nearHuman.mood = nearHuman.energy <= 0 ? '💀 사망' : '🩸 맹수 습격!';
+              nearHuman.thought = nearHuman.energy <= 0 ? '...' : '물렸다! 죽을 것 같다!';
+              nearHuman.shout = nearHuman.energy <= 0 ? '으-악...' : '악!! (물렸다! 막아!)';
+              nearHuman.shoutTimer = 140;
             }
           } else if (!isPredator && nearHuman) {
             const fleeAng = Math.atan2(w.x - nearHuman.x, w.z - nearHuman.z);
