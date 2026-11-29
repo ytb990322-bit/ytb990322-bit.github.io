@@ -407,6 +407,11 @@
               shout: `응애! (${nm} 탄생!)`, shoutTimer: 160, trail: []
             };
             agents.push(baby);
+            if (settlements.length === 0 && agents.filter(x => x.energy > 0).length >= 3 && terrainHeight(f.x, f.y) > 0.2) {
+              settlements.push({ x: f.x, y: f.y, tier: 1 });
+              document.getElementById('eventsList').insertAdjacentHTML('afterbegin',
+                `<div class="log-item"><span class="tag">[${simYear}년차 · 건축]</span>가족이 늘어 <strong>첫 번째 움집(🛖)</strong>을 직접 지었습니다!</div>`);
+            }
             const note = mutation ? ' · 유익한 돌연변이로 유전병 저항력 확보!' : (childDna < 62 ? ' · 근친 유전병 주의' : '');
             document.getElementById('eventsList').insertAdjacentHTML('afterbegin',
               `<div class="log-item"><span class="tag">[${simYear}년차 · 출생]</span>${m.name}과 ${f.name} 사이에서 <strong>${nm}</strong> 탄생 (DNA ${childDna}%${note})</div>`);
@@ -703,9 +708,11 @@
       }
       const a = agents.find(p => p.id === focusedId) || agents[0];
       if (!a) return;
-      document.getElementById('hudOverlay').textContent = followMode
-        ? `🎯 #${a.id} ${a.name} 추적 중 · ${a.mood}`
-        : `🗺️ 대륙 전체 관찰 중 · 인물을 누르면 따라갑니다`;
+      if (!window._ended) {
+        document.getElementById('hudOverlay').textContent = followMode
+          ? `🎯 #${a.id} ${a.name} 추적 중 · ${a.mood}`
+          : `🗺️ 대륙 전체 관찰 중 · 인물을 누르면 따라갑니다`;
+      }
       document.getElementById('subtitleHud').textContent = `💭 ${a.name}: "${a.thought}"`;
       const pc = document.getElementById('personCard');
       pc.style.display = 'block';
@@ -752,9 +759,10 @@
           }
         }
       });
-      // 시간 경과에 따른 세대 번식·정착지 진화 (자연스러운 자유의지 결과)
+      // 기존 생존자가 너무 많아지지 않게 36명 상한은 '생존 인류' 기준
+      const aliveNow = agents.filter(x => x.energy > 0);
       const addPeople = Math.min(18, Math.max(2, Math.floor(years / 120) + 2));
-      for (let i = 0; i < addPeople && agents.length < 36; i++) {
+      for (let i = 0; i < addPeople && aliveNow.length + i < 32; i++) {
         const sx = Math.random() < 0.5 ? 'M' : 'F';
         const namesM = ['카야', '노아', '이든', '타루', '바르', '세오', '루안', '도하'];
         const namesF = ['수아', '하라', '미아', '세나', '이레', '라온', '유나', '소이'];
@@ -763,27 +771,35 @@
         if (terrainHeight(px, py) > 0.18) {
           agents.push({
             id: nextId++, name: nm, sex: sx, age: 18 + Math.floor(Math.random() * 15),
-            x: px, y: py, vx: 0, vy: 0, timer: 0, telo: 70.0, energy: 95, hunger: 25,
-            mood: simYear >= 12000 ? '🏙️ 현대 시민' : simYear >= 3000 ? '🏰 성벽 주민' : '🌾 마을 주민',
-            intent: simYear >= 12000 ? '전기와 도시 문명 속에서 살아가는 중' : simYear >= 500 ? '농경과 움집·촌락을 일구며 사는 중' : '함께 모여 작은 움집터를 가꾸는 중',
-            thought: simYear >= 12000 ? '선조 두 명에서 시작해 여기까지 왔구나.' : '자손이 늘어나고 삶의 터전이 넓어지고 있어.',
+            lineage: `G${Math.floor(simYear / 200)}-${i}`, dna: +(88 + Math.random() * 11).toFixed(1),
+            x: px, y: py, vx: 0, vy: 0, timer: 0, telo: 72.0, energy: 95, hunger: 25,
+            mood: simYear >= 12000 ? '🏙️ 현대 시민' : simYear >= 8000 ? '⚙️ 산업 시민' : simYear >= 3000 ? '🏰 성벽 주민' : '🌾 마을 주민',
+            intent: simYear >= 12000 ? '전기와 인터넷, 2026년 현대 도시에서 살아가는 중' : simYear >= 8000 ? '증기기관과 공장이 돌아가는 산업 도시에서 생활 중' : simYear >= 500 ? '직접 지은 집과 농경지·촌락을 일구며 사는 중' : '함께 모여 직접 첫 움집을 짓고 가꾸는 중',
+            thought: simYear >= 12000 ? '선조 두 명에서 시작해 2026년까지 살아남았구나.' : '집을 짓고 도구를 만들며 세대가 이어지고 있어.',
             diary: [`${simYear}년차 세대`], shout: '', shoutTimer: 0, trail: []
           });
         }
       }
+      // 죽은 인류는 메모리 정리 (최근 6명만 남김)
+      const deadList = agents.filter(x => x.energy <= 0);
+      if (deadList.length > 6) {
+        agents = [...agents.filter(x => x.energy > 0), ...deadList.slice(-6)];
+      }
       const tier = simYear >= 12000 ? 4 : simYear >= 3000 ? 3 : simYear >= 500 ? 2 : 1;
       settlements.forEach(s => { s.tier = Math.max(s.tier, tier); });
-      if (settlements.length < 6) {
+      while (settlements.length < Math.min(8, Math.floor(simYear / 150) + 1)) {
         const sx = 420 + Math.random() * 360, sy = 250 + Math.random() * 300;
         if (terrainHeight(sx, sy) > 0.2) settlements.push({ x: sx, y: sy, tier });
       }
-      const eraDesc = simYear >= 12000
-        ? '2026년 현대 문명 도달 — 도시·전력망·지식 사회 완성'
+      const eraDesc = simYear >= 12026
+        ? '🏆 2026년 현대 문명 달성! (전력·인터넷·우주·AI 시대)'
+        : simYear >= 8000
+        ? '⚙️ 산업 혁명 & 증기·철도 시대 진입 (집단 도시 확장)'
         : simYear >= 3000
-        ? '성벽 도시·문자·교역로 등장 (청동·철기 문명)'
+        ? '🏰 청동·철기·문자 발명 및 성벽 도시·교역로 건설'
         : simYear >= 500
-        ? '정착 농경·가축화·목책 마을 형성'
-        : '초기 움집·불씨 공유·혈연 촌락 형성';
+        ? '🌾 정착 농경·가축화·토기·목책 마을 건설'
+        : '🛖 직접 움집 짓기·불씨 공유·혈연 촌락 형성';
       document.getElementById('eventsList').insertAdjacentHTML('afterbegin',
         `<div class="log-item"><span class="tag">[+${years}년 → ${simYear}년차]</span>${eraDesc} (자손 ${agents.length}명)</div>`);
       updateHUD();
