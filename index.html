@@ -123,15 +123,15 @@
     }
     .person-card {
       position: absolute;
-      bottom: 14px;
-      left: 14px;
-      background: rgba(15, 23, 42, 0.90);
-      backdrop-filter: blur(8px);
-      border: 1px solid #38bdf8;
-      border-radius: 12px;
-      padding: 11px 14px;
-      font-size: 0.82rem;
-      max-width: 310px;
+      bottom: 12px;
+      left: 12px;
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 0.74rem;
+      max-width: 245px;
       display: none;
       z-index: 15;
     }
@@ -1444,6 +1444,15 @@
         headGroup.add(backHair);
       }
 
+      // 오른손에 든 원시 나무창 + 돌 창촉
+      const spearShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.018, 1.48, 6), new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 }));
+      spearShaft.rotation.x = Math.PI / 2 - 0.18;
+      spearShaft.position.set(0.02, -0.48, 0.25);
+      const spearTip = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.14, 4), new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.6 }));
+      spearTip.rotation.x = Math.PI / 2 - 0.18;
+      spearTip.position.set(0.02, -0.34, 1.00);
+      armR.add(spearShaft, spearTip);
+
       root.add(legL, legR, pelvis, belt, torso, shoulders, neck, armL, armR, headGroup);
       root.scale.setScalar(hScale);
       return { root, legL, legR, armL, armR, head: headGroup };
@@ -1457,21 +1466,23 @@
         a.hunger = Math.min(100, (a.hunger || 30) + 0.012);
         const partner = agents.find(p => p.id !== a.id);
         const pDist = partner ? Math.hypot(partner.x - a.x, partner.z - a.z) : 0;
-        const predator = wildlife.find(w => (w.kind === 'tiger' || w.kind === 'snake') && Math.hypot(w.x - a.x, w.z - a.z) < 12);
+        const predator = wildlife.find(w => !w.dead && (w.kind === 'tiger' || w.kind === 'snake') && Math.hypot(w.x - a.x, w.z - a.z) < 16);
 
         // 자유의지 + 감정에 따른 스스로 판단
         if (!a.stateTimer || a.stateTimer <= 0 || predator) {
           a.isResting = false;
           a.huntTarget = null;
 
-          if (predator) {
-            a.mood = '😨 경계';
-            a.intent = '위험한 짐승을 피해 물러나는 중';
-            a.thought = '큰 이빨... 무섭다. 피한다.';
+          if (predator && (a.energy || 95) <= 45) {
+            a.mood = '🏃 긴급 도피';
+            a.intent = '부상 상태에서 위험한 짐승을 피해 도주 중';
+            a.thought = '큰 이빨... 피가 난다. 도망간다.';
             const awayAng = Math.atan2(a.x - predator.x, a.z - predator.z);
-            a.vx = Math.sin(awayAng) * 0.065;
-            a.vz = Math.cos(awayAng) * 0.065;
-            a.stateTimer = 110;
+            a.vx = Math.sin(awayAng) * 0.072;
+            a.vz = Math.cos(awayAng) * 0.072;
+            a.stateTimer = 90;
+          } else if (predator) {
+            a.stateTimer = 40;
           } else if (a.hunger > 55) {
             const prey = wildlife.find(w => (w.kind === 'deer' || w.kind === 'rabbit' || w.kind === 'sheep') && Math.hypot(w.x - a.x, w.z - a.z) < 55);
             if (prey) {
